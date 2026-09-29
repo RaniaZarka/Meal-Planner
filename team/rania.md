@@ -1,5 +1,5 @@
-# Your Name
+# Rania 
 
-- **GitHub:** @rania
-- **I bring:** I am not really good at git 
+- **GitHub:** @raniazarka
+- **I bring:** Old experience with web development
 - **I want to learn:** I want to learn Git 
