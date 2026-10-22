@@ -1,10 +1,73 @@
+const BASE_URL = "https://api.nal.usda.gov/fdc/v1";
+
+const API_KEY = import.meta.env.VITE_FDC_API_KEY;
+
+// Basic type for a food returned by the API
+export interface Food {
+	fdcId: number;
+	description: string;
+	dataType?: string;
+	brandOwner?: string;
+	ingredients?: string;
+	foodNutrients?: FoodNutrient[];
+}
+
+export interface FoodNutrient {
+	nutrientId?: number;
+	nutrientName?: string;
+	value: number;
+	unitName: string;
+}
+
+// Search for foods by name
+export async function searchFoods(query: string): Promise<Food[]> {
+	if (!API_KEY) {
+		throw new Error("FoodData Central API key is missing.");
+	}
+
+	const params = new URLSearchParams({
+		api_key: API_KEY,
+		query,
+		pageSize: "10",
+	});
+
+	const response = await fetch(`${BASE_URL}/foods/search?${params}`);
+
+	if (!response.ok) {
+		throw new Error(`Food search failed: ${response.status}`);
+	}
+
+	const data = await response.json();
+
+	return data.foods as Food[];
+}
+
+// Retrieve details for a specific food
+export async function getFoodDetails(fdcId: number): Promise<Food> {
+	if (!API_KEY) {
+		throw new Error("FoodData Central API key is missing.");
+	}
+
+	const params = new URLSearchParams({
+		api_key: API_KEY,
+	});
+
+	const response = await fetch(`${BASE_URL}/food/${fdcId}?${params}`);
+
+	if (!response.ok) {
+		throw new Error(`Food details failed: ${response.status}`);
+	}
+
+	return (await response.json()) as Food;
+}
+
 // Dog CEO API — free, no API key needed
 // Docs: https://dog.ceo/dog-api/
 
-interface DogApiResponse {
-	message: string;
-	status: string;
-}
+// interface DogApiResponse {
+// 	message: string;
+// 	status: string;
+// }
 
 /**
  * Fetches a random dog image URL from the Dog CEO API.
@@ -21,9 +84,9 @@ interface DogApiResponse {
  * });
  * ```
  */
-export async function fetchRandomDog(): Promise<string> {
+/* export async function fetchRandomDog(): Promise<string> {
 	const res = await fetch("https://dog.ceo/api/breeds/image/random");
 	if (!res.ok) throw new Error(`API error: ${res.status}`);
 	const data: DogApiResponse = await res.json();
 	return data.message;
-}
+} */
