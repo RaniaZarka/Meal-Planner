@@ -1,8 +1,8 @@
 import type { Status } from "@/components/StatusBadge";
 
 const barColours: Record<Status, string> = {
-	safe: "bg-primary",
-	close: "bg-primary",
+	safe: "bg-success-foreground",
+	close: "bg-warning-foreground",
 	broken: "bg-destructive",
 	"not-tracked": "bg-transparent",
 };

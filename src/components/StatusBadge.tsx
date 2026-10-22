@@ -2,14 +2,14 @@ import { Badge } from "@/components/ui/badge";
 
 export type Status = "safe" | "close" | "broken" | "not-tracked";
 
-const statusStyles: Record<
-	Status,
-	{ label: string; variant: "secondary" | "outline" | "destructive" | "ghost" }
-> = {
-	safe: { label: "Safe", variant: "secondary" },
-	close: { label: "Close", variant: "outline" },
-	broken: { label: "Broken", variant: "destructive" },
-	"not-tracked": { label: "Not tracked", variant: "ghost" },
+const statusStyles: Record<Status, { label: string; colours: string }> = {
+	safe: { label: "Safe", colours: "bg-success text-success-foreground" },
+	close: { label: "Close", colours: "bg-warning text-warning-foreground" },
+	broken: { label: "Broken", colours: "bg-destructive/10 text-destructive" },
+	"not-tracked": {
+		label: "Not tracked",
+		colours: "bg-secondary text-muted-foreground",
+	},
 };
 
 type StatusBadgeProps = {
@@ -23,11 +23,11 @@ export const StatusBadge = ({
 	percent,
 	className,
 }: StatusBadgeProps) => {
-	const { label, variant } = statusStyles[status];
+	const { label, colours } = statusStyles[status];
 	const showPercent = status !== "not-tracked" && percent !== undefined;
 
 	return (
-		<Badge variant={variant} className={className}>
+		<Badge variant="secondary" className={`${colours} ${className ?? ""}`}>
 			{label}
 			{showPercent && ` · ${Math.round(percent)}%`}
 		</Badge>
