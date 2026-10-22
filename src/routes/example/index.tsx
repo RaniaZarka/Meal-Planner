@@ -1,4 +1,4 @@
-// =====================================================================
+/* // =====================================================================
 // EXAMPLE PAGE — a worked example you can read, run and copy from.
 //
 // This page demonstrates how to:
@@ -15,7 +15,7 @@ import { Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { fetchRandomDog } from "@/lib/api";
+//import { fetchRandomDog } from "@/lib/api";
 import { useFavoritesStore } from "@/stores/example";
 
 export const Route = createFileRoute("/example/")({
@@ -111,3 +111,4 @@ function ExamplePage() {
 		</div>
 	);
 }
+ */
