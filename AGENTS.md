@@ -41,5 +41,5 @@ When framework APIs are involved, prefer fetching current docs over relying on p
 The below docs index includes all docs markdown files - use it to find relevant docs for the task at hand.
 
 <!-- BEGIN DOCS INDEX -->
-[Docs Index]|root:./docs|IMPORTANT: Retrieve the frontmatter for docs file that matches the topic of the task. Then decide if the content of the doc is relevant to the task. If it is, read the doc and use it to complete the task. If it is not, ignore the doc and do not read it.|docs:{conventions.md}
+[Docs Index]|root:./docs|IMPORTANT: Retrieve the frontmatter for docs file that matches the topic of the task. Then decide if the content of the doc is relevant to the task. If it is, read the doc and use it to complete the task. If it is not, ignore the doc and do not read it.|docs:{brief.md,conventions.md}
 <!-- END DOCS INDEX -->

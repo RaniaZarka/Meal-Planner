@@ -1,7 +1,7 @@
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import Header from "../components/Header";
+import AppLayout from "../components/layout/AppLayout";
 
 export const Route = createRootRoute({
 	component: RootLayout,
@@ -10,10 +10,10 @@ export const Route = createRootRoute({
 function RootLayout() {
 	return (
 		<>
-			<Header />
-			<main>
+			<AppLayout>
 				<Outlet />
-			</main>
+			</AppLayout>
+
 			<TanStackRouterDevtools position="bottom-right" />
 			<ReactQueryDevtools initialIsOpen={false} />
 		</>

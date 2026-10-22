@@ -11,6 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ExampleIndexRouteImport } from './routes/example/index'
+import { Route as PatientsIndexRouteImport } from './routes/patients/index'
+import { Route as PatientsNewRouteImport } from './routes/patients/new'
+import { Route as PatientsPatientIdIndexRouteImport } from './routes/patients/$patientId/index'
+import { Route as PatientsPatientIdDayRouteImport } from './routes/patients/$patientId/day'
+import { Route as PatientsPatientIdReviewRouteImport } from './routes/patients/$patientId/review'
+import { Route as PatientsPatientIdMealsMealIdIndexRouteImport } from './routes/patients/$patientId/meals/$mealId/index'
+import { Route as PatientsPatientIdMealsMealIdFoodFoodIdRouteImport } from './routes/patients/$patientId/meals/$mealId/food/$foodId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +29,124 @@ const ExampleIndexRoute = ExampleIndexRouteImport.update({
   path: '/example/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatientsIndexRoute = PatientsIndexRouteImport.update({
+  id: '/patients/',
+  path: '/patients/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsNewRoute = PatientsNewRouteImport.update({
+  id: '/patients/new',
+  path: '/patients/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsPatientIdIndexRoute = PatientsPatientIdIndexRouteImport.update({
+  id: '/patients/$patientId/',
+  path: '/patients/$patientId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsPatientIdDayRoute = PatientsPatientIdDayRouteImport.update({
+  id: '/patients/$patientId/day',
+  path: '/patients/$patientId/day',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsPatientIdReviewRoute = PatientsPatientIdReviewRouteImport.update({
+  id: '/patients/$patientId/review',
+  path: '/patients/$patientId/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsPatientIdMealsMealIdIndexRoute =
+  PatientsPatientIdMealsMealIdIndexRouteImport.update({
+    id: '/patients/$patientId/meals/$mealId/',
+    path: '/patients/$patientId/meals/$mealId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PatientsPatientIdMealsMealIdFoodFoodIdRoute =
+  PatientsPatientIdMealsMealIdFoodFoodIdRouteImport.update({
+    id: '/patients/$patientId/meals/$mealId/food/$foodId',
+    path: '/patients/$patientId/meals/$mealId/food/$foodId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/patients/new': typeof PatientsNewRoute
   '/example/': typeof ExampleIndexRoute
+  '/patients/': typeof PatientsIndexRoute
+  '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
+  '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
+  '/patients/$patientId/': typeof PatientsPatientIdIndexRoute
+  '/patients/$patientId/meals/$mealId/': typeof PatientsPatientIdMealsMealIdIndexRoute
+  '/patients/$patientId/meals/$mealId/food/$foodId': typeof PatientsPatientIdMealsMealIdFoodFoodIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/patients/new': typeof PatientsNewRoute
   '/example': typeof ExampleIndexRoute
+  '/patients': typeof PatientsIndexRoute
+  '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
+  '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
+  '/patients/$patientId': typeof PatientsPatientIdIndexRoute
+  '/patients/$patientId/meals/$mealId': typeof PatientsPatientIdMealsMealIdIndexRoute
+  '/patients/$patientId/meals/$mealId/food/$foodId': typeof PatientsPatientIdMealsMealIdFoodFoodIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/patients/new': typeof PatientsNewRoute
   '/example/': typeof ExampleIndexRoute
+  '/patients/': typeof PatientsIndexRoute
+  '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
+  '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
+  '/patients/$patientId/': typeof PatientsPatientIdIndexRoute
+  '/patients/$patientId/meals/$mealId/': typeof PatientsPatientIdMealsMealIdIndexRoute
+  '/patients/$patientId/meals/$mealId/food/$foodId': typeof PatientsPatientIdMealsMealIdFoodFoodIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/example/'
+  fullPaths:
+    | '/'
+    | '/patients/new'
+    | '/example/'
+    | '/patients/'
+    | '/patients/$patientId/day'
+    | '/patients/$patientId/review'
+    | '/patients/$patientId/'
+    | '/patients/$patientId/meals/$mealId/'
+    | '/patients/$patientId/meals/$mealId/food/$foodId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/example'
-  id: '__root__' | '/' | '/example/'
+  to:
+    | '/'
+    | '/patients/new'
+    | '/example'
+    | '/patients'
+    | '/patients/$patientId/day'
+    | '/patients/$patientId/review'
+    | '/patients/$patientId'
+    | '/patients/$patientId/meals/$mealId'
+    | '/patients/$patientId/meals/$mealId/food/$foodId'
+  id:
+    | '__root__'
+    | '/'
+    | '/patients/new'
+    | '/example/'
+    | '/patients/'
+    | '/patients/$patientId/day'
+    | '/patients/$patientId/review'
+    | '/patients/$patientId/'
+    | '/patients/$patientId/meals/$mealId/'
+    | '/patients/$patientId/meals/$mealId/food/$foodId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PatientsNewRoute: typeof PatientsNewRoute
   ExampleIndexRoute: typeof ExampleIndexRoute
+  PatientsIndexRoute: typeof PatientsIndexRoute
+  PatientsPatientIdDayRoute: typeof PatientsPatientIdDayRoute
+  PatientsPatientIdReviewRoute: typeof PatientsPatientIdReviewRoute
+  PatientsPatientIdIndexRoute: typeof PatientsPatientIdIndexRoute
+  PatientsPatientIdMealsMealIdIndexRoute: typeof PatientsPatientIdMealsMealIdIndexRoute
+  PatientsPatientIdMealsMealIdFoodFoodIdRoute: typeof PatientsPatientIdMealsMealIdFoodFoodIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +165,70 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExampleIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patients/': {
+      id: '/patients/'
+      path: '/patients'
+      fullPath: '/patients/'
+      preLoaderRoute: typeof PatientsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/new': {
+      id: '/patients/new'
+      path: '/patients/new'
+      fullPath: '/patients/new'
+      preLoaderRoute: typeof PatientsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId/': {
+      id: '/patients/$patientId/'
+      path: '/patients/$patientId'
+      fullPath: '/patients/$patientId/'
+      preLoaderRoute: typeof PatientsPatientIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId/day': {
+      id: '/patients/$patientId/day'
+      path: '/patients/$patientId/day'
+      fullPath: '/patients/$patientId/day'
+      preLoaderRoute: typeof PatientsPatientIdDayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId/review': {
+      id: '/patients/$patientId/review'
+      path: '/patients/$patientId/review'
+      fullPath: '/patients/$patientId/review'
+      preLoaderRoute: typeof PatientsPatientIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId/meals/$mealId/': {
+      id: '/patients/$patientId/meals/$mealId/'
+      path: '/patients/$patientId/meals/$mealId'
+      fullPath: '/patients/$patientId/meals/$mealId/'
+      preLoaderRoute: typeof PatientsPatientIdMealsMealIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId/meals/$mealId/food/$foodId': {
+      id: '/patients/$patientId/meals/$mealId/food/$foodId'
+      path: '/patients/$patientId/meals/$mealId/food/$foodId'
+      fullPath: '/patients/$patientId/meals/$mealId/food/$foodId'
+      preLoaderRoute: typeof PatientsPatientIdMealsMealIdFoodFoodIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PatientsNewRoute: PatientsNewRoute,
   ExampleIndexRoute: ExampleIndexRoute,
+  PatientsIndexRoute: PatientsIndexRoute,
+  PatientsPatientIdDayRoute: PatientsPatientIdDayRoute,
+  PatientsPatientIdReviewRoute: PatientsPatientIdReviewRoute,
+  PatientsPatientIdIndexRoute: PatientsPatientIdIndexRoute,
+  PatientsPatientIdMealsMealIdIndexRoute:
+    PatientsPatientIdMealsMealIdIndexRoute,
+  PatientsPatientIdMealsMealIdFoodFoodIdRoute:
+    PatientsPatientIdMealsMealIdFoodFoodIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
