@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ComponentTestRouteImport } from './routes/component-test'
 import { Route as ExampleIndexRouteImport } from './routes/example/index'
 import { Route as PatientsIndexRouteImport } from './routes/patients/index'
 import { Route as PatientsNewRouteImport } from './routes/patients/new'
@@ -22,6 +23,11 @@ import { Route as PatientsPatientIdMealsMealIdFoodFoodIdRouteImport } from './ro
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComponentTestRoute = ComponentTestRouteImport.update({
+  id: '/component-test',
+  path: '/component-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExampleIndexRoute = ExampleIndexRouteImport.update({
@@ -69,6 +75,7 @@ const PatientsPatientIdMealsMealIdFoodFoodIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
   '/example/': typeof ExampleIndexRoute
   '/patients/': typeof PatientsIndexRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
   '/example': typeof ExampleIndexRoute
   '/patients': typeof PatientsIndexRoute
@@ -92,6 +100,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
   '/example/': typeof ExampleIndexRoute
   '/patients/': typeof PatientsIndexRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/component-test'
     | '/patients/new'
     | '/example/'
     | '/patients/'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/component-test'
     | '/patients/new'
     | '/example'
     | '/patients'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/component-test'
     | '/patients/new'
     | '/example/'
     | '/patients/'
@@ -139,6 +151,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ComponentTestRoute: typeof ComponentTestRoute
   PatientsNewRoute: typeof PatientsNewRoute
   ExampleIndexRoute: typeof ExampleIndexRoute
   PatientsIndexRoute: typeof PatientsIndexRoute
@@ -156,6 +169,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/component-test': {
+      id: '/component-test'
+      path: '/component-test'
+      fullPath: '/component-test'
+      preLoaderRoute: typeof ComponentTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/example/': {
@@ -219,6 +239,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ComponentTestRoute: ComponentTestRoute,
   PatientsNewRoute: PatientsNewRoute,
   ExampleIndexRoute: ExampleIndexRoute,
   PatientsIndexRoute: PatientsIndexRoute,
