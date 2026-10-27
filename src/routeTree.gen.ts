@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ExampleIndexRouteImport } from './routes/example/index'
 import { Route as PatientsIndexRouteImport } from './routes/patients/index'
 import { Route as PatientsNewRouteImport } from './routes/patients/new'
 import { Route as PatientsPatientIdIndexRouteImport } from './routes/patients/$patientId/index'
@@ -22,11 +21,6 @@ import { Route as PatientsPatientIdMealsMealIdFoodFoodIdRouteImport } from './ro
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExampleIndexRoute = ExampleIndexRouteImport.update({
-  id: '/example/',
-  path: '/example/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PatientsIndexRoute = PatientsIndexRouteImport.update({
@@ -70,7 +64,6 @@ const PatientsPatientIdMealsMealIdFoodFoodIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/patients/new': typeof PatientsNewRoute
-  '/example/': typeof ExampleIndexRoute
   '/patients/': typeof PatientsIndexRoute
   '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
@@ -81,7 +74,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/patients/new': typeof PatientsNewRoute
-  '/example': typeof ExampleIndexRoute
   '/patients': typeof PatientsIndexRoute
   '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
@@ -93,7 +85,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/patients/new': typeof PatientsNewRoute
-  '/example/': typeof ExampleIndexRoute
   '/patients/': typeof PatientsIndexRoute
   '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
@@ -106,7 +97,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/patients/new'
-    | '/example/'
     | '/patients/'
     | '/patients/$patientId/day'
     | '/patients/$patientId/review'
@@ -117,7 +107,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/patients/new'
-    | '/example'
     | '/patients'
     | '/patients/$patientId/day'
     | '/patients/$patientId/review'
@@ -128,7 +117,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/patients/new'
-    | '/example/'
     | '/patients/'
     | '/patients/$patientId/day'
     | '/patients/$patientId/review'
@@ -140,7 +128,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PatientsNewRoute: typeof PatientsNewRoute
-  ExampleIndexRoute: typeof ExampleIndexRoute
   PatientsIndexRoute: typeof PatientsIndexRoute
   PatientsPatientIdDayRoute: typeof PatientsPatientIdDayRoute
   PatientsPatientIdReviewRoute: typeof PatientsPatientIdReviewRoute
@@ -156,13 +143,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/example/': {
-      id: '/example/'
-      path: '/example'
-      fullPath: '/example/'
-      preLoaderRoute: typeof ExampleIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patients/': {
@@ -220,7 +200,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PatientsNewRoute: PatientsNewRoute,
-  ExampleIndexRoute: ExampleIndexRoute,
   PatientsIndexRoute: PatientsIndexRoute,
   PatientsPatientIdDayRoute: PatientsPatientIdDayRoute,
   PatientsPatientIdReviewRoute: PatientsPatientIdReviewRoute,
