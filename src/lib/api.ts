@@ -1,6 +1,6 @@
 const BASE_URL = "https://api.nal.usda.gov/fdc/v1";
 
-const API_KEY = import.meta.env.VITE_FDC_API_KEY;
+const API_KEY = import.meta.env.VITE_USDA_API_KEY;
 
 // Basic type for a food returned by the API
 export interface Food {
@@ -19,8 +19,17 @@ export interface FoodNutrient {
 	unitName: string;
 }
 
+// USDA splits foods into these categories. "Branded" is commercial products
+// (e.g. "Simply Apple Juice", "Annie's Apple Snack Mix") and is what floods
+// a search like "apples" with 1000+ irrelevant results. Excluding it by
+// default keeps results to the plain, generic foods a meal is built from.
+const GENERIC_DATA_TYPES = ["Foundation"];
+
 // Search for foods by name
-export async function searchFoods(query: string): Promise<Food[]> {
+export async function searchFoods(
+	query: string,
+	dataTypes: string[] = GENERIC_DATA_TYPES,
+): Promise<Food[]> {
 	if (!API_KEY) {
 		throw new Error("FoodData Central API key is missing.");
 	}
@@ -28,8 +37,12 @@ export async function searchFoods(query: string): Promise<Food[]> {
 	const params = new URLSearchParams({
 		api_key: API_KEY,
 		query,
-		pageSize: "10",
+		pageSize: "25",
 	});
+
+	for (const dataType of dataTypes) {
+		params.append("dataType", dataType);
+	}
 
 	const response = await fetch(`${BASE_URL}/foods/search?${params}`);
 

@@ -77,7 +77,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
-  '/example/': typeof ExampleIndexRoute
   '/patients/': typeof PatientsIndexRoute
   '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
@@ -89,7 +88,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
-  '/example': typeof ExampleIndexRoute
   '/patients': typeof PatientsIndexRoute
   '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
@@ -102,7 +100,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
-  '/example/': typeof ExampleIndexRoute
   '/patients/': typeof PatientsIndexRoute
   '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
@@ -116,7 +113,6 @@ export interface FileRouteTypes {
     | '/'
     | '/component-test'
     | '/patients/new'
-    | '/example/'
     | '/patients/'
     | '/patients/$patientId/day'
     | '/patients/$patientId/review'
@@ -128,7 +124,6 @@ export interface FileRouteTypes {
     | '/'
     | '/component-test'
     | '/patients/new'
-    | '/example'
     | '/patients'
     | '/patients/$patientId/day'
     | '/patients/$patientId/review'
@@ -140,7 +135,6 @@ export interface FileRouteTypes {
     | '/'
     | '/component-test'
     | '/patients/new'
-    | '/example/'
     | '/patients/'
     | '/patients/$patientId/day'
     | '/patients/$patientId/review'
@@ -153,7 +147,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentTestRoute: typeof ComponentTestRoute
   PatientsNewRoute: typeof PatientsNewRoute
-  ExampleIndexRoute: typeof ExampleIndexRoute
   PatientsIndexRoute: typeof PatientsIndexRoute
   PatientsPatientIdDayRoute: typeof PatientsPatientIdDayRoute
   PatientsPatientIdReviewRoute: typeof PatientsPatientIdReviewRoute
@@ -241,7 +234,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentTestRoute: ComponentTestRoute,
   PatientsNewRoute: PatientsNewRoute,
-  ExampleIndexRoute: ExampleIndexRoute,
   PatientsIndexRoute: PatientsIndexRoute,
   PatientsPatientIdDayRoute: PatientsPatientIdDayRoute,
   PatientsPatientIdReviewRoute: PatientsPatientIdReviewRoute,
