@@ -10,6 +10,7 @@ import {
 	type ReviewFoodEntry,
 	type ReviewRow,
 } from "@/lib/dayReview";
+import { getPatientLimits } from "@/lib/patientLimits";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 import { useSignOffStore } from "@/stores/signOffStore";
@@ -45,7 +46,7 @@ function DayReviewPage() {
 		state.patients.find((item) => item.id === patientId),
 	);
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
-	const signedOffAt = useSignOffStore((state) => state.signedOffAt[patientId]);
+	const lastSignOff = useSignOffStore((state) => state.signOffs[patientId]);
 	const signOff = useSignOffStore((state) => state.signOff);
 
 	// This patient's foods, keyed by meal id ("breakfast", "lunch", "dinner")
@@ -98,7 +99,19 @@ function DayReviewPage() {
 		foodDetails.foods.map((food) => [food.fdcId, food]),
 	);
 	const rows = buildReviewRows(patient, patientFoods, detailsById);
-	const isReady = !foodDetails.isLoading && !foodDetails.hasError;
+	const { unrecognisedConditions } = getPatientLimits(patient);
+
+	// Which foods and portions are in the plan right now
+	const planSnapshot = JSON.stringify(
+		MEALS.map((meal) =>
+			patientFoods[meal.id].map((entry) => [entry.fdcId, entry.portions]),
+		),
+	);
+	const isSignedOff = lastSignOff?.planSnapshot === planSnapshot;
+	const hasChangedSinceSignOff = lastSignOff !== undefined && !isSignedOff;
+
+	const canSignOff =
+		fdcIds.length > 0 && !foodDetails.isLoading && !foodDetails.hasError;
 
 	return (
 		<div className="mx-auto max-w-5xl px-4 py-8">
@@ -126,6 +139,13 @@ function DayReviewPage() {
 			{foodDetails.hasError && (
 				<p className="mt-6 text-sm text-destructive">
 					Some food data could not be loaded. Try reloading the page.
+				</p>
+			)}
+
+			{unrecognisedConditions.length > 0 && (
+				<p className="mt-6 text-sm text-destructive">
+					No limits found for: {unrecognisedConditions.join(", ")}. Check these
+					conditions on the patient page.
 				</p>
 			)}
 
@@ -187,21 +207,29 @@ function DayReviewPage() {
 
 			{/* Sign off */}
 			<div className="mt-6">
-				{signedOffAt ? (
+				{isSignedOff ? (
 					<div className="rounded-xl border bg-card p-6">
 						<p className="font-semibold">Plan signed off by you</p>
 						<p className="mt-1 text-sm text-muted-foreground">
-							{formatDate(signedOffAt)}
+							{formatDate(lastSignOff.signedAt)}
 						</p>
 					</div>
 				) : (
-					<Button
-						size="lg"
-						disabled={!isReady}
-						onClick={() => signOff(patientId)}
-					>
-						Sign off plan
-					</Button>
+					<>
+						{hasChangedSinceSignOff && (
+							<p className="mb-3 text-sm text-muted-foreground">
+								The plan changed after you signed it off on{" "}
+								{formatDate(lastSignOff.signedAt)}. Sign it off again.
+							</p>
+						)}
+						<Button
+							size="lg"
+							disabled={!canSignOff}
+							onClick={() => signOff(patientId, planSnapshot)}
+						>
+							Sign off plan
+						</Button>
+					</>
 				)}
 			</div>
 		</div>
