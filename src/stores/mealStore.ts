@@ -6,6 +6,7 @@ export type MealFoodEntry = {
 	id: string;
 	fdcId: number;
 	description: string;
+	portions: number;
 };
 
 type MealKey = string;
@@ -17,6 +18,12 @@ type MealStore = {
 	foodsByMeal: Record<MealKey, MealFoodEntry[]>;
 	addFood: (patientId: string, mealId: string, food: Food) => void;
 	removeFood: (patientId: string, mealId: string, entryId: string) => void;
+	updatePortions: (
+		patientId: string,
+		mealId: string,
+		entryId: string,
+		portions: number,
+	) => void;
 	getFoods: (patientId: string, mealId: string) => MealFoodEntry[];
 };
 
@@ -27,10 +34,12 @@ export const useMealStore = create<MealStore>()(
 
 			addFood: (patientId, mealId, food) => {
 				const key = toMealKey(patientId, mealId);
+
 				const entry: MealFoodEntry = {
 					id: crypto.randomUUID(),
 					fdcId: food.fdcId,
 					description: food.description,
+					portions: 1,
 				};
 
 				set((state) => ({
@@ -49,6 +58,21 @@ export const useMealStore = create<MealStore>()(
 						...state.foodsByMeal,
 						[key]: (state.foodsByMeal[key] ?? []).filter(
 							(entry) => entry.id !== entryId,
+						),
+					},
+				}));
+			},
+
+			updatePortions: (patientId, mealId, entryId, portions) => {
+				const key = toMealKey(patientId, mealId);
+
+				set((state) => ({
+					foodsByMeal: {
+						...state.foodsByMeal,
+						[key]: (state.foodsByMeal[key] ?? []).map((entry) =>
+							entry.id === entryId
+								? { ...entry, portions: Math.max(0.25, portions) }
+								: entry,
 						),
 					},
 				}));
