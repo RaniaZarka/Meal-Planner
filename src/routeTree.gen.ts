@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentTestRouteImport } from './routes/component-test'
-import { Route as ExampleIndexRouteImport } from './routes/example/index'
 import { Route as PatientsIndexRouteImport } from './routes/patients/index'
 import { Route as PatientsNewRouteImport } from './routes/patients/new'
 import { Route as PatientsPatientIdIndexRouteImport } from './routes/patients/$patientId/index'
@@ -28,11 +27,6 @@ const IndexRoute = IndexRouteImport.update({
 const ComponentTestRoute = ComponentTestRouteImport.update({
   id: '/component-test',
   path: '/component-test',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExampleIndexRoute = ExampleIndexRouteImport.update({
-  id: '/example/',
-  path: '/example/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PatientsIndexRoute = PatientsIndexRouteImport.update({
@@ -169,13 +163,6 @@ declare module '@tanstack/react-router' {
       path: '/component-test'
       fullPath: '/component-test'
       preLoaderRoute: typeof ComponentTestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/example/': {
-      id: '/example/'
-      path: '/example'
-      fullPath: '/example/'
-      preLoaderRoute: typeof ExampleIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patients/': {

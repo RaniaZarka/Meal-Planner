@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import DayLimitsPanel from "@/components/DayLimitsPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,7 +44,8 @@ function MealBuilderPage() {
 		enabled: isSearchable,
 	});
 
-	const { addFood, removeFood, getFoods } = useMealStore();
+	//const { addFood, removeFood, getFoods } = useMealStore();
+	const { addFood, removeFood, updatePortions, getFoods } = useMealStore();
 	const mealFoods = getFoods(patientId, mealId);
 
 	return (
@@ -160,14 +162,53 @@ function MealBuilderPage() {
 											{entry.description}
 										</Link>
 
-										<Button
-											size="icon-sm"
-											variant="ghost"
-											aria-label={`Remove ${entry.description}`}
-											onClick={() => removeFood(patientId, mealId, entry.id)}
-										>
-											<X className="size-4" />
-										</Button>
+										<div className="flex items-center gap-2">
+											<Button
+												size="icon-sm"
+												variant="outline"
+												disabled={(entry.portions ?? 1) <= 0.25}
+												aria-label={`Decrease portions of ${entry.description}`}
+												onClick={() =>
+													updatePortions(
+														patientId,
+														mealId,
+														entry.id,
+														(entry.portions ?? 1) - 0.25,
+													)
+												}
+											>
+												−
+											</Button>
+
+											<span className="min-w-8 text-center text-sm">
+												{entry.portions ?? 1}
+											</span>
+
+											<Button
+												size="icon-sm"
+												variant="outline"
+												aria-label={`Increase portions of ${entry.description}`}
+												onClick={() =>
+													updatePortions(
+														patientId,
+														mealId,
+														entry.id,
+														(entry.portions ?? 1) + 0.25,
+													)
+												}
+											>
+												+
+											</Button>
+
+											<Button
+												size="icon-sm"
+												variant="ghost"
+												aria-label={`Remove ${entry.description}`}
+												onClick={() => removeFood(patientId, mealId, entry.id)}
+											>
+												<X className="size-4" />
+											</Button>
+										</div>
 									</li>
 								))}
 							</ul>
@@ -175,15 +216,7 @@ function MealBuilderPage() {
 					</CardContent>
 				</Card>
 
-				{/* Space for the Day limits panel (task 17) */}
-				<Card className="border-dashed">
-					<CardContent className="flex flex-col gap-2">
-						<h2 className="font-semibold text-muted-foreground">Day limits</h2>
-						<p className="text-sm text-muted-foreground">
-							Nutrient limits for the day will appear here.
-						</p>
-					</CardContent>
-				</Card>
+				<DayLimitsPanel patientId={patientId} />
 			</div>
 		</div>
 	);
