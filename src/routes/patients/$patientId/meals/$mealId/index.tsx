@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
+import { MealLimitsPanel } from "@/components/MealLimitsPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -139,6 +140,12 @@ function MealBuilderPage() {
 							)}
 						</div>
 
+						{mealFoods.length > 0 && (
+							<p className="text-xs text-muted-foreground">
+								Portions are counted in 100 g units.
+							</p>
+						)}
+
 						{mealFoods.length === 0 ? (
 							<p className="text-sm text-muted-foreground">
 								No foods added yet. Search and add foods from the list.
@@ -213,6 +220,8 @@ function MealBuilderPage() {
 								))}
 							</ul>
 						)}
+
+						<MealLimitsPanel patientId={patientId} mealId={mealId} />
 					</CardContent>
 				</Card>
 

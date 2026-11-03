@@ -1,4 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { getFoodDetails } from "@/lib/api";
+import { NUTRIENT_IDS } from "@/lib/nutrientIds";
+import { getPatientLimits, type Nutrient } from "@/lib/patientLimits";
+import { useMealStore } from "@/stores/mealStore";
+import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute(
 	"/patients/$patientId/meals/$mealId/food/$foodId",
@@ -8,24 +15,102 @@ export const Route = createFileRoute(
 
 function FoodCheckPage() {
 	const { patientId, mealId, foodId } = Route.useParams();
+	const navigate = useNavigate();
+
+	const patient = usePatientStore((state) => state.getPatient(patientId));
+	const { addFood, getFoods } = useMealStore();
+	const mealFoods = getFoods(patientId, mealId);
+
+	// If this food is already in the meal, show its nutrients at the amount
+	// already added. Otherwise show the plain 100 g (1 portion) amount.
+	const existingEntry = mealFoods.find(
+		(entry) => entry.fdcId === Number(foodId),
+	);
+	const portions = existingEntry?.portions ?? 1;
+
+	const foodQuery = useQuery({
+		queryKey: ["foodDetails", foodId],
+		queryFn: () => getFoodDetails(Number(foodId)),
+	});
+
+	if (!patient) {
+		return <p>Patient not found.</p>;
+	}
+
+	if (foodQuery.isLoading) {
+		return <p className="text-muted-foreground">Loading food details…</p>;
+	}
+
+	if (foodQuery.isError || !foodQuery.data) {
+		return (
+			<p className="text-destructive">Couldn't load this food. Try again.</p>
+		);
+	}
+
+	const food = foodQuery.data;
+
+	// Only the nutrients this patient's conditions actually track, so the
+	// list stays relevant instead of dumping every USDA nutrient.
+	const trackedNutrients = Array.from(
+		new Set(getPatientLimits(patient).limits.map((limit) => limit.nutrient)),
+	).filter((nutrient): nutrient is Nutrient => NUTRIENT_IDS[nutrient] > 0);
+
+	const nutrientRows = trackedNutrients.map((nutrient) => {
+		const amount = food.foodNutrients?.find(
+			(item) => item.nutrient?.id === NUTRIENT_IDS[nutrient],
+		)?.amount;
+
+		return {
+			nutrient,
+			amount: amount === undefined ? null : amount * portions,
+		};
+	});
+
+	const handleAddToMeal = () => {
+		addFood(patientId, mealId, food);
+		navigate({
+			to: "/patients/$patientId/meals/$mealId",
+			params: { patientId, mealId },
+		});
+	};
 
 	return (
 		<div>
 			<h1 className="text-3xl font-bold">Food Check</h1>
-
-			<p className="mt-2 text-gray-500">Food: {foodId}</p>
-
-			<p className="mt-4 text-gray-500">
-				Nutrient preview and warnings will appear here.
+			<p className="mt-2 text-muted-foreground">
+				{food.description} — nutrients for {portions * 100} g ({portions}{" "}
+				portion{portions === 1 ? "" : "s"})
 			</p>
 
-			<Link
-				to="/patients/$patientId/meals/$mealId"
-				params={{ patientId, mealId }}
-				className="mt-6 inline-block rounded-lg border px-5 py-3"
-			>
-				Cancel
-			</Link>
+			<div className="mt-6 flex flex-col gap-4">
+				<ul className="flex flex-col gap-2 rounded-lg border p-4">
+					{nutrientRows.map(({ nutrient, amount }) => (
+						<li
+							key={nutrient}
+							className="flex items-center justify-between gap-2 text-sm"
+						>
+							<span className="capitalize">{nutrient}</span>
+							<span className="text-muted-foreground">
+								{amount === null ? "Not available" : amount.toFixed(0)}
+							</span>
+						</li>
+					))}
+				</ul>
+
+				<div className="flex gap-3">
+					{!existingEntry && (
+						<Button onClick={handleAddToMeal}>Add to meal</Button>
+					)}
+
+					<Link
+						to="/patients/$patientId/meals/$mealId"
+						params={{ patientId, mealId }}
+						className="inline-flex items-center rounded-lg border px-5 py-2 text-sm"
+					>
+						{existingEntry ? "Back" : "Cancel"}
+					</Link>
+				</div>
+			</div>
 		</div>
 	);
 }

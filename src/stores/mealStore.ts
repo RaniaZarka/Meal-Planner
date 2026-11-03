@@ -14,6 +14,10 @@ type MealKey = string;
 const toMealKey = (patientId: string, mealId: string): MealKey =>
 	`${patientId}:${mealId}`;
 
+// A stable reference for "no foods yet", so selectors reading getFoods()
+// don't see a new array identity on every call and loop forever.
+const EMPTY_FOODS: MealFoodEntry[] = [];
+
 type MealStore = {
 	foodsByMeal: Record<MealKey, MealFoodEntry[]>;
 	addFood: (patientId: string, mealId: string, food: Food) => void;
@@ -79,7 +83,7 @@ export const useMealStore = create<MealStore>()(
 			},
 
 			getFoods: (patientId, mealId) =>
-				get().foodsByMeal[toMealKey(patientId, mealId)] ?? [],
+				get().foodsByMeal[toMealKey(patientId, mealId)] ?? EMPTY_FOODS,
 		}),
 		{
 			name: "clinical-meal-planner-meals",
