@@ -13,10 +13,14 @@ export interface Food {
 }
 
 export interface FoodNutrient {
-	nutrientId?: number;
-	nutrientName?: string;
-	value: number;
-	unitName: string;
+	nutrient?: {
+		id: number;
+		name: string;
+		number: string;
+		rank?: number;
+		unitName: string;
+	};
+	amount?: number;
 }
 
 // USDA splits foods into these categories. "Branded" is commercial products

@@ -68,7 +68,7 @@ function NewPatientPage() {
 
 		// A patient can have multiple conditions and allergies.
 		// The arrays are saved directly to the Zustand store.
-		addPatient({
+		const savedPatient = addPatient({
 			name: trimmedName,
 			weight: numericWeight,
 			conditions,
@@ -76,7 +76,8 @@ function NewPatientPage() {
 		});
 
 		navigate({
-			to: "/",
+			to: "/patients/$patientId",
+			params: { patientId: savedPatient.id },
 		});
 	}
 
