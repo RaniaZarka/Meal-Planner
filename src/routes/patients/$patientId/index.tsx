@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClashWarning } from "@/components/ClashWarning";
+import { findClashes } from "@/lib/clashes";
 import { usePatientStore } from "../../../stores/patientStore";
-
 export const Route = createFileRoute("/patients/$patientId/")({
 	component: PatientDetailsPage,
 });
@@ -100,7 +101,9 @@ function PatientDetailsPage() {
 					</div>
 				</div>
 			</div>
-
+			<div className="mt-6">
+				<ClashWarning clashes={findClashes(patient)} />
+			</div>
 			{/* Patient Day */}
 			<Link
 				to="/patients/$patientId/day"
