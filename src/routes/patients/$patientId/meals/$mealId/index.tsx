@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { searchFoods } from "@/lib/api";
+import { getPatientFullName } from "@/lib/patientName";
+
 import { useMealStore } from "@/stores/mealStore";
+import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/$patientId/meals/$mealId/")({
 	component: MealBuilderPage,
@@ -18,13 +21,40 @@ export const Route = createFileRoute("/patients/$patientId/meals/$mealId/")({
 const MIN_SEARCH_LENGTH = 2;
 const DEBOUNCE_MS = 300;
 
+const MEALS = [
+	{ id: "breakfast", name: "Breakfast" },
+	{ id: "lunch", name: "Lunch" },
+	{ id: "dinner", name: "Dinner" },
+] as const;
+
+type MealId = (typeof MEALS)[number]["id"];
+
 function MealBuilderPage() {
 	const { patientId, mealId } = Route.useParams();
 
+	// Get selected patient
+	const patient = usePatientStore((state) =>
+		state.patients.find((item) => item.id === patientId),
+	);
+
+	// Search state
 	const [searchTerm, setSearchTerm] = useState("");
 	const [debouncedTerm, setDebouncedTerm] = useState("");
 
-	// Debounce the search box so we don't hit the USDA API on every keystroke.
+	// Determine selected meal
+	const selectedMeal: MealId =
+		mealId === "lunch" || mealId === "dinner" ? mealId : "breakfast";
+
+	// Zustand meal store
+	const addFood = useMealStore((state) => state.addFood);
+	const removeFood = useMealStore((state) => state.removeFood);
+	const updatePortions = useMealStore((state) => state.updatePortions);
+	// const getFoods = useMealStore((state) => state.getFoods);
+
+	// Subscribe to all meal-store updates
+	const mealState = useMealStore();
+
+	// Debounce USDA food search
 	useEffect(() => {
 		const timeoutId = setTimeout(() => {
 			setDebouncedTerm(searchTerm.trim());
@@ -35,6 +65,7 @@ function MealBuilderPage() {
 
 	const isSearchable = debouncedTerm.length >= MIN_SEARCH_LENGTH;
 
+	// USDA search
 	const {
 		data: foods,
 		isFetching,
@@ -45,187 +76,352 @@ function MealBuilderPage() {
 		enabled: isSearchable,
 	});
 
-	//const { addFood, removeFood, getFoods } = useMealStore();
-	const { addFood, removeFood, updatePortions, getFoods } = useMealStore();
-	const mealFoods = getFoods(patientId, mealId);
+	// Patient not found
+	if (!patient) {
+		return (
+			<div className="mx-auto max-w-7xl px-4 py-8">
+				<Link to="/" className="text-sm text-blue-600 hover:underline">
+					← Back to patients
+				</Link>
+
+				<div className="mt-6 rounded-xl border bg-white p-8">
+					<h1 className="text-2xl font-bold">Patient not found</h1>
+				</div>
+			</div>
+		);
+	}
 
 	return (
-		<div>
-			<h1 className="text-3xl font-bold capitalize">{mealId} Meal Builder</h1>
+		<div className="min-h-screen bg-gray-50">
+			<div className="mx-auto max-w-7xl px-4 py-8">
+				{/* Back Navigation */}
+				<Link
+					to="/patients/$patientId"
+					params={{ patientId }}
+					className="text-sm text-blue-600 hover:underline"
+				>
+					← Back to Patient Profile
+				</Link>
 
-			<p className="mt-2 text-muted-foreground">
-				Search USDA foods, add them to this meal, and check daily limits.
-			</p>
+				{/* Patient Information */}
+				{/* Compact Patient Summary Card */}
+				<div className="mt-6 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
+					<div className="flex flex-wrap items-center justify-between gap-5">
+						{/* Patient Name */}
+						<div className="min-w-\[140px]">
+							<h1 className="mt-1 text-lg font-bold text-gray-900">
+								{getPatientFullName(patient)}
+							</h1>
 
-			<div className="mt-6 grid gap-6 md:grid-cols-3">
-				{/* Food list with search box (task 2) */}
-				<Card>
-					<CardContent className="flex flex-col gap-4">
-						<h2 className="font-semibold">Find a food</h2>
-
-						<div className="relative">
-							<Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-							<Input
-								value={searchTerm}
-								onChange={(event) => setSearchTerm(event.target.value)}
-								placeholder="Search USDA foods, e.g. rice"
-								className="pl-8"
-								aria-label="Search USDA foods"
-							/>
-						</div>
-
-						{searchTerm.length > 0 && !isSearchable && (
-							<p className="text-sm text-muted-foreground">Keep typing…</p>
-						)}
-
-						{isSearchable && isFetching && (
-							<p className="text-sm text-muted-foreground">Searching…</p>
-						)}
-
-						{isSearchable && isError && (
-							<p className="text-sm text-destructive">
-								Couldn't search foods. Try again.
-							</p>
-						)}
-
-						{isSearchable && !isFetching && !isError && foods?.length === 0 && (
-							<p className="text-sm text-muted-foreground">No foods found.</p>
-						)}
-
-						<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
-							{foods?.map((food) => (
-								<li
-									key={food.fdcId}
-									className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
-								>
-									<Link
-										to="/patients/$patientId/meals/$mealId/food/$foodId"
-										params={{
-											patientId,
-											mealId,
-											foodId: String(food.fdcId),
-										}}
-										className="min-w-0"
-									>
-										<p className="truncate text-sm font-medium hover:underline">
-											{food.description}
-										</p>
-										{food.dataType && (
-											<Badge variant="outline" className="mt-1">
-												{food.dataType}
-											</Badge>
-										)}
-									</Link>
-
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => addFood(patientId, mealId, food)}
-									>
-										Add
-									</Button>
-								</li>
-							))}
-						</ul>
-					</CardContent>
-				</Card>
-
-				{/* The meal so far */}
-				<Card>
-					<CardContent className="flex flex-col gap-4">
-						<div className="flex items-center gap-2">
-							<h2 className="font-semibold">Meal so far</h2>
-							{mealFoods.length > 0 && (
-								<Badge variant="secondary">{mealFoods.length}</Badge>
+							{patient.age !== undefined && (
+								<p className="text-xs text-gray-500">{patient.age} years</p>
 							)}
 						</div>
 
-						{mealFoods.length > 0 && (
-							<p className="text-xs text-muted-foreground">
-								Portions are counted in 100 g units.
-							</p>
-						)}
+						{/* Weight */}
+						<div>
+							<p className="text-xs text-gray-500">Weight</p>
 
-						{mealFoods.length === 0 ? (
-							<p className="text-sm text-muted-foreground">
-								No foods added yet. Search and add foods from the list.
+							<p className="mt-1 text-sm font-medium text-gray-900">
+								{patient.weight} kg
 							</p>
-						) : (
-							<ul className="flex flex-col gap-2">
-								{mealFoods.map((entry) => (
-									<li
-										key={entry.id}
-										className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
-									>
+						</div>
+
+						{/* Medical Conditions */}
+						<div className="min-w-0 flex-1">
+							<p className="text-xs text-gray-500">Conditions</p>
+
+							<p className="mt-1 text-sm text-gray-900">
+								{patient.conditions.length > 0
+									? patient.conditions.join(", ")
+									: "None"}
+							</p>
+						</div>
+
+						{/* Allergies */}
+						<div className="min-w-\[100px]">
+							<p className="text-xs text-gray-500">Allergies</p>
+
+							<div className="mt-1 flex flex-wrap gap-1">
+								{patient.allergies.length > 0 ? (
+									patient.allergies.map((allergy) => (
+										<span
+											key={allergy}
+											className="rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-700"
+										>
+											{allergy}
+										</span>
+									))
+								) : (
+									<span className="text-sm text-gray-500">None</span>
+								)}
+							</div>
+						</div>
+
+						{/* Day Status and Finish Button */}
+						<div className="flex items-center gap-3">
+							<span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+								Draft · day not finished
+							</span>
+
+							<button
+								type="button"
+								className="whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+							>
+								Finish day
+							</button>
+						</div>
+					</div>
+				</div>
+
+				{/* Page Heading */}
+				<div className="mt-8">
+					<h2 className="text-2xl font-bold text-gray-900">Meal Planner</h2>
+
+					<p className="mt-2 text-sm text-gray-500">
+						Search USDA foods, add them to meals, and check nutrient limits.
+					</p>
+				</div>
+
+				{/* Main Layout */}
+				<div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+					{/* LEFT: USDA Food Search */}
+					<Card>
+						<CardContent className="flex flex-col gap-4">
+							{/* Find a Food Heading */}
+							<h2 className="text-lg font-semibold">Find a food</h2>
+
+							{/* Search Input */}
+							<div className="relative">
+								<Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+								<Input
+									value={searchTerm}
+									onChange={(event) => setSearchTerm(event.target.value)}
+									placeholder="Search USDA foods, e.g. rice"
+									className="pl-8"
+									aria-label="Search USDA foods"
+								/>
+							</div>
+
+							{/* NEW: Add Food To Meal Selection */}
+							<div className="space-y-3">
+								<p className="text-sm font-semibold text-gray-900">
+									Add food to
+								</p>
+
+								<div className="flex flex-wrap gap-2">
+									{MEALS.map((meal) => (
 										<Link
-											to="/patients/$patientId/meals/$mealId/food/$foodId"
+											key={meal.id}
+											to="/patients/$patientId/meals/$mealId"
 											params={{
 												patientId,
-												mealId,
-												foodId: String(entry.fdcId),
+												mealId: meal.id,
 											}}
-											className="min-w-0 truncate text-sm font-medium hover:underline"
+											className={
+												selectedMeal === meal.id
+													? "rounded-lg border border-gray-900 bg-gray-900 px-3 py-2 text-sm font-medium text-white"
+													: "rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+											}
 										>
-											{entry.description}
+											{meal.name}
 										</Link>
+									))}
+								</div>
+							</div>
 
-										<div className="flex items-center gap-2">
+							{/* Search Status */}
+							{searchTerm.length > 0 && !isSearchable && (
+								<p className="text-sm text-muted-foreground">Keep typing…</p>
+							)}
+
+							{isSearchable && isFetching && (
+								<p className="text-sm text-muted-foreground">Searching…</p>
+							)}
+
+							{isSearchable && isError && (
+								<p className="text-sm text-destructive">
+									Couldn't search foods. Try again.
+								</p>
+							)}
+
+							{isSearchable &&
+								!isFetching &&
+								!isError &&
+								foods?.length === 0 && (
+									<p className="text-sm text-muted-foreground">
+										No foods found.
+									</p>
+								)}
+
+							{/* Food Search Results */}
+							<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+								{isSearchable &&
+									foods?.map((food) => (
+										<li
+											key={food.fdcId}
+											className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+										>
+											{/* Food Details Link */}
+											<Link
+												to="/patients/$patientId/meals/$mealId/food/$foodId"
+												params={{
+													patientId,
+													mealId: selectedMeal,
+													foodId: String(food.fdcId),
+												}}
+												className="min-w-0"
+											>
+												<p className="truncate text-sm font-medium hover:underline">
+													{food.description}
+												</p>
+
+												{food.dataType && (
+													<Badge variant="outline" className="mt-1">
+														{food.dataType}
+													</Badge>
+												)}
+											</Link>
+
+											{/* Add Food Button */}
 											<Button
-												size="icon-sm"
+												size="sm"
 												variant="outline"
-												disabled={(entry.portions ?? 1) <= 0.25}
-												aria-label={`Decrease portions of ${entry.description}`}
-												onClick={() =>
-													updatePortions(
-														patientId,
-														mealId,
-														entry.id,
-														(entry.portions ?? 1) - 0.25,
-													)
-												}
+												onClick={() => addFood(patientId, selectedMeal, food)}
 											>
-												−
+												Add
 											</Button>
-
-											<span className="min-w-8 text-center text-sm">
-												{entry.portions ?? 1}
-											</span>
-
-											<Button
-												size="icon-sm"
-												variant="outline"
-												aria-label={`Increase portions of ${entry.description}`}
-												onClick={() =>
-													updatePortions(
-														patientId,
-														mealId,
-														entry.id,
-														(entry.portions ?? 1) + 0.25,
-													)
-												}
-											>
-												+
-											</Button>
-
-											<Button
-												size="icon-sm"
-												variant="ghost"
-												aria-label={`Remove ${entry.description}`}
-												onClick={() => removeFood(patientId, mealId, entry.id)}
-											>
-												<X className="size-4" />
-											</Button>
-										</div>
-									</li>
-								))}
+										</li>
+									))}
 							</ul>
-						)}
+						</CardContent>
+					</Card>
 
-						<MealLimitsPanel patientId={patientId} mealId={mealId} />
-					</CardContent>
-				</Card>
+					{/* MIDDLE: Meal Details */}
+					<div className="space-y-4">
+						{MEALS.map((meal) => {
+							const mealFoods = mealState.getFoods(patientId, meal.id);
 
-				<DayLimitsPanel patientId={patientId} />
+							return (
+								<Card key={meal.id}>
+									<CardContent className="space-y-4">
+										{/* Meal Header */}
+										<div className="flex items-center justify-between gap-3">
+											<h2 className="text-lg font-semibold">{meal.name}</h2>
+
+											<Badge variant="secondary">
+												{mealFoods.length}{" "}
+												{mealFoods.length === 1 ? "food" : "foods"}
+											</Badge>
+										</div>
+
+										{/* Empty Meal */}
+										{mealFoods.length === 0 ? (
+											<div className="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center">
+												<p className="text-sm text-gray-500">
+													No foods yet — search on the left and add one.
+												</p>
+											</div>
+										) : (
+											<>
+												<p className="text-xs text-muted-foreground">
+													Portions are counted in 100 g units.
+												</p>
+
+												{/* Food List */}
+												<ul className="divide-y divide-gray-100">
+													{mealFoods.map((entry) => (
+														<li
+															key={entry.id}
+															className="flex flex-wrap items-center justify-between gap-3 py-3"
+														>
+															{/* Food Name */}
+															<Link
+																to="/patients/$patientId/meals/$mealId/food/$foodId"
+																params={{
+																	patientId,
+																	mealId: meal.id,
+																	foodId: String(entry.fdcId),
+																}}
+																className="min-w-0 flex-1 text-sm font-medium hover:underline"
+															>
+																{entry.description}
+															</Link>
+
+															{/* Portion Controls */}
+															<div className="flex items-center gap-2">
+																{/* Decrease */}
+																<Button
+																	size="icon-sm"
+																	variant="outline"
+																	disabled={(entry.portions ?? 1) <= 0.25}
+																	aria-label={`Decrease portions of ${entry.description}`}
+																	onClick={() =>
+																		updatePortions(
+																			patientId,
+																			meal.id,
+																			entry.id,
+																			(entry.portions ?? 1) - 0.25,
+																		)
+																	}
+																>
+																	−
+																</Button>
+
+																{/* Portion Value */}
+																<span className="min-w-10 text-center text-sm">
+																	× {entry.portions ?? 1}
+																</span>
+
+																{/* Increase */}
+																<Button
+																	size="icon-sm"
+																	variant="outline"
+																	aria-label={`Increase portions of ${entry.description}`}
+																	onClick={() =>
+																		updatePortions(
+																			patientId,
+																			meal.id,
+																			entry.id,
+																			(entry.portions ?? 1) + 0.25,
+																		)
+																	}
+																>
+																	+
+																</Button>
+
+																{/* Remove */}
+																<Button
+																	size="sm"
+																	variant="outline"
+																	onClick={() =>
+																		removeFood(patientId, meal.id, entry.id)
+																	}
+																>
+																	<X className="mr-1 size-4" />
+																	Remove
+																</Button>
+															</div>
+														</li>
+													))}
+												</ul>
+											</>
+										)}
+
+										{/* Meal Nutrient Limits */}
+										<div className="border-t border-gray-200 pt-4">
+											<MealLimitsPanel patientId={patientId} mealId={meal.id} />
+										</div>
+									</CardContent>
+								</Card>
+							);
+						})}
+					</div>
+
+					{/* RIGHT: Day Limits */}
+					<DayLimitsPanel patientId={patientId} />
+				</div>
 			</div>
 		</div>
 	);
