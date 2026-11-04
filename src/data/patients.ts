@@ -1,6 +1,8 @@
 export type Patient = {
 	id: string;
-	name: string;
+	firstName: string;
+	lastName: string;
+	age?: number;
 	weight: number;
 	conditions: string[];
 	allergies: string[];
@@ -9,21 +11,24 @@ export type Patient = {
 export const patients: Patient[] = [
 	{
 		id: "A",
-		name: "Jakab",
+		firstName: "Jakab",
+		lastName: " Soren",
 		weight: 75,
 		conditions: ["Type 2 diabetes", "Kidney disease stage 3"],
 		allergies: ["Peanut"],
 	},
 	{
 		id: "B",
-		name: "Maria",
+		firstName: "Maria",
+		lastName: "Johnson",
 		weight: 82,
 		conditions: ["High blood pressure"],
 		allergies: [],
 	},
 	{
 		id: "C",
-		name: "Smith",
+		firstName: "Smith",
+		lastName: "Williams",
 		weight: 60,
 		conditions: ["Heart failure", "Kidney disease stage 4"],
 		allergies: ["Shellfish"],
