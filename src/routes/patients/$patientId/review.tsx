@@ -116,7 +116,7 @@ function DayReviewPage() {
 	return (
 		<div className="mx-auto max-w-5xl px-4 py-8">
 			<Link
-				to="/patients/$patientId/day"
+				to="/patients/$patientId"
 				params={{ patientId }}
 				className="text-sm font-medium hover:underline"
 			>
