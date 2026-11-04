@@ -166,7 +166,7 @@ function MealBuilderPage() {
 
 							<button
 								type="button"
-								className="whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+								className="whitespace-nowrap rounded-lg bg-gray-600 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700"
 							>
 								Finish day
 							</button>
@@ -176,7 +176,16 @@ function MealBuilderPage() {
 
 				{/* Page Heading */}
 				<div className="mt-8">
-					<h2 className="text-2xl font-bold text-gray-900">Meal Planner</h2>
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<h2 className="text-2xl font-bold text-gray-900">Meal Planner</h2>
+						<Link
+							to="/patients/$patientId/review"
+							params={{ patientId }}
+							className="inline-flex items-center justify-center rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700"
+						>
+							Day Review
+						</Link>
+					</div>
 
 					<p className="mt-2 text-sm text-gray-500">
 						Search USDA foods, add them to meals, and check nutrient limits.
@@ -304,8 +313,8 @@ function MealBuilderPage() {
 							const mealFoods = mealState.getFoods(patientId, meal.id);
 
 							return (
-								<Card key={meal.id}>
-									<CardContent className="space-y-4">
+								<Card key={meal.id} size="sm">
+									<CardContent className="space-y-3">
 										{/* Meal Header */}
 										<div className="flex items-center justify-between gap-3">
 											<h2 className="text-lg font-semibold">{meal.name}</h2>
@@ -318,7 +327,7 @@ function MealBuilderPage() {
 
 										{/* Empty Meal */}
 										{mealFoods.length === 0 ? (
-											<div className="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center">
+											<div className="rounded-lg border border-dashed border-gray-200 px-3 py-3 text-center">
 												<p className="text-sm text-gray-500">
 													No foods yet — search on the left and add one.
 												</p>
@@ -334,7 +343,7 @@ function MealBuilderPage() {
 													{mealFoods.map((entry) => (
 														<li
 															key={entry.id}
-															className="flex flex-wrap items-center justify-between gap-3 py-3"
+															className="flex flex-wrap items-center justify-between gap-2 py-2"
 														>
 															{/* Food Name */}
 															<Link
@@ -350,7 +359,7 @@ function MealBuilderPage() {
 															</Link>
 
 															{/* Portion Controls */}
-															<div className="flex items-center gap-2">
+															<div className="flex items-center gap-1.5">
 																{/* Decrease */}
 																<Button
 																	size="icon-sm"
@@ -410,9 +419,7 @@ function MealBuilderPage() {
 										)}
 
 										{/* Meal Nutrient Limits */}
-										<div className="border-t border-gray-200 pt-4">
-											<MealLimitsPanel patientId={patientId} mealId={meal.id} />
-										</div>
+										<MealLimitsPanel patientId={patientId} mealId={meal.id} />
 									</CardContent>
 								</Card>
 							);

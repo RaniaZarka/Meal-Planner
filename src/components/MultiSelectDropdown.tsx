@@ -83,7 +83,7 @@ export default function MultiSelectDropdown({
 				aria-haspopup="listbox"
 				disabled={disabled}
 				onClick={handleToggleDropdown}
-				className="flex w-full items-center justify-between rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-sm text-gray-700 shadow-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+				className="flex h-12 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 text-left text-sm text-gray-700 shadow-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
 			>
 				<span className="truncate">
 					{selectedValues.length > 0

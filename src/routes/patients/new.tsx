@@ -1,30 +1,31 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
-import {
-	emptyPatientErrors,
-	hasValidationErrors,
-	type PatientFormErrors,
-	validatePatient,
-} from "@/lib/patientValidation";
-import { usePatientStore } from "../../stores/patientStore";
+import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/new")({
 	component: NewPatientPage,
 });
 
-const conditionOptions = [
+const MEDICAL_CONDITIONS = [
 	"Type 2 diabetes",
+	"Type 1 diabetes",
 	"High blood pressure",
 	"Heart failure",
-	"Kidney disease stage 1",
-	"Kidney disease stage 2",
 	"Kidney disease stage 3",
 	"Kidney disease stage 4",
-	"Kidney disease stage 5",
 ];
 
-const allergyOptions = ["Peanut", "Shellfish", "Milk", "Egg", "Soy", "Wheat"];
+const ALLERGIES = [
+	"Peanut",
+	"Shellfish",
+	"Milk",
+	"Egg",
+	"Soy",
+	"Wheat",
+	"Fish",
+	"Tree nuts",
+];
 
 function NewPatientPage() {
 	const navigate = useNavigate();
@@ -34,270 +35,207 @@ function NewPatientPage() {
 	const [lastName, setLastName] = useState("");
 	const [age, setAge] = useState("");
 	const [weight, setWeight] = useState("");
-
 	const [conditions, setConditions] = useState<string[]>([]);
 	const [allergies, setAllergies] = useState<string[]>([]);
+	const [error, setError] = useState("");
 
-	const [errors, setErrors] = useState<PatientFormErrors>(emptyPatientErrors());
-
-	function clearError(field: keyof PatientFormErrors) {
-		setErrors((current) => ({
-			...current,
-			[field]: "",
-		}));
-	}
-
-	<MultiSelectDropdown
-		label="Medical Conditions"
-		options={conditionOptions}
-		selectedValues={conditions}
-		onChange={setConditions}
-	/>;
-
-	<MultiSelectDropdown
-		label="Allergies"
-		options={allergyOptions}
-		selectedValues={allergies}
-		onChange={setAllergies}
-	/>;
-
-	function handleSubmit(event: FormEvent<HTMLFormElement>) {
+	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
+		setError("");
 
-		const validationErrors = validatePatient({
-			firstName,
-			lastName,
-			age,
-			weight,
-		});
+		const trimmedFirstName = firstName.trim();
+		const trimmedLastName = lastName.trim();
+		const patientAge = Number(age);
+		const patientWeight = Number(weight);
 
-		setErrors(validationErrors);
-
-		if (hasValidationErrors(validationErrors)) {
+		if (!trimmedFirstName || !trimmedLastName) {
+			setError("First name and last name are required.");
 			return;
 		}
 
-		const savedPatient = addPatient({
-			firstName: firstName.trim(),
-			lastName: lastName.trim(),
-			age: Number(age),
-			weight: Number(weight),
+		if (
+			age.trim() === "" ||
+			!Number.isInteger(patientAge) ||
+			patientAge < 1 ||
+			patientAge > 120
+		) {
+			setError("Please enter a valid age between 1 and 120.");
+			return;
+		}
+
+		if (
+			weight.trim() === "" ||
+			!Number.isFinite(patientWeight) ||
+			patientWeight <= 0
+		) {
+			setError("Please enter a valid weight greater than 0.");
+			return;
+		}
+
+		addPatient({
+			firstName: trimmedFirstName,
+			lastName: trimmedLastName,
+			age: patientAge,
+			weight: patientWeight,
 			conditions,
 			allergies,
 		});
 
-		navigate({
-			to: "/patients/$patientId",
-			params: { patientId: savedPatient.id },
-		});
+		navigate({ to: "/" });
 	}
 
-	const inputClass = (error: string) =>
-		`w-full rounded-lg border px-4 py-3 outline-none ${
-			error
-				? "border-red-500 focus:border-red-500"
-				: "border-gray-300 focus:border-blue-500"
-		}`;
-
 	return (
-		<div className="mx-auto max-w-5xl">
-			<Link to="/" className="text-sm text-blue-600 hover:underline">
-				← Back to patients
-			</Link>
+		<div className="min-h-screen bg-gray-50 px-4 py-8">
+			<div className="mx-auto max-w-4xl">
+				<Link
+					to="/"
+					className="text-sm font-medium text-blue-600 hover:underline"
+				>
+					← Back to Patient List
+				</Link>
 
-			<h1 className="mt-5 text-3xl font-bold text-gray-900">New patient</h1>
+				<div className="mt-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+					<h1 className="text-3xl font-bold text-gray-900">Add New Patient</h1>
 
-			<p className="mt-2 text-sm text-gray-500">
-				Enter the patient's details to create a profile.
-			</p>
+					<p className="mt-2 text-sm text-gray-500">
+						Enter patient details to create a new patient profile.
+					</p>
 
-			<form
-				onSubmit={handleSubmit}
-				noValidate
-				className="mt-6 space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
-			>
-				{/* First Name and Last Name */}
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-					<div>
-						<label
-							htmlFor="firstName"
-							className="mb-2 block text-sm font-medium text-gray-700"
-						>
-							First Name *
-						</label>
-
-						<input
-							id="firstName"
-							type="text"
-							value={firstName}
-							maxLength={50}
-							onChange={(e) => {
-								setFirstName(e.target.value);
-								clearError("firstName");
-							}}
-							placeholder="Enter first name"
-							aria-invalid={Boolean(errors.firstName)}
-							aria-describedby={
-								errors.firstName ? "firstName-error" : undefined
-							}
-							className={inputClass(errors.firstName)}
-						/>
-
-						{errors.firstName && (
-							<p
-								id="firstName-error"
-								role="alert"
-								className="mt-1 text-xs text-red-600"
-							>
-								{errors.firstName}
-							</p>
-						)}
-					</div>
-
-					<div>
-						<label
-							htmlFor="lastName"
-							className="mb-2 block text-sm font-medium text-gray-700"
-						>
-							Last Name *
-						</label>
-
-						<input
-							id="lastName"
-							type="text"
-							value={lastName}
-							maxLength={50}
-							onChange={(e) => {
-								setLastName(e.target.value);
-								clearError("lastName");
-							}}
-							placeholder="Enter last name"
-							aria-invalid={Boolean(errors.lastName)}
-							aria-describedby={errors.lastName ? "lastName-error" : undefined}
-							className={inputClass(errors.lastName)}
-						/>
-
-						{errors.lastName && (
-							<p
-								id="lastName-error"
-								role="alert"
-								className="mt-1 text-xs text-red-600"
-							>
-								{errors.lastName}
-							</p>
-						)}
-					</div>
-				</div>
-
-				{/* Age and Weight */}
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-					<div>
-						<label
-							htmlFor="age"
-							className="mb-2 block text-sm font-medium text-gray-700"
-						>
-							Age *
-						</label>
-
-						<input
-							id="age"
-							type="number"
-							min={1}
-							max={120}
-							step={1}
-							value={age}
-							onChange={(e) => {
-								setAge(e.target.value);
-								clearError("age");
-							}}
-							placeholder="Enter age"
-							aria-invalid={Boolean(errors.age)}
-							aria-describedby={errors.age ? "age-error" : undefined}
-							className={inputClass(errors.age)}
-						/>
-
-						{errors.age && (
-							<p
-								id="age-error"
-								role="alert"
-								className="mt-1 text-xs text-red-600"
-							>
-								{errors.age}
-							</p>
-						)}
-					</div>
-
-					<div>
-						<label
-							htmlFor="weight"
-							className="mb-2 block text-sm font-medium text-gray-700"
-						>
-							Weight (kg) *
-						</label>
-
-						<input
-							id="weight"
-							type="number"
-							min="0.1"
-							step="0.1"
-							value={weight}
-							onChange={(e) => {
-								setWeight(e.target.value);
-								clearError("weight");
-							}}
-							placeholder="e.g. 75"
-							aria-invalid={Boolean(errors.weight)}
-							aria-describedby={errors.weight ? "weight-error" : undefined}
-							className={inputClass(errors.weight)}
-						/>
-
-						{errors.weight && (
-							<p
-								id="weight-error"
-								role="alert"
-								className="mt-1 text-xs text-red-600"
-							>
-								{errors.weight}
-							</p>
-						)}
-					</div>
-				</div>
-
-				{/* Medical Conditions */}
-				<MultiSelectDropdown
-					label="Medical Conditions"
-					options={conditionOptions}
-					selectedValues={conditions}
-					onChange={setConditions}
-					placeholder="Select Medical Conditions"
-				/>
-
-				{/* Allergies */}
-				<MultiSelectDropdown
-					label="Allergies"
-					options={allergyOptions}
-					selectedValues={allergies}
-					onChange={setAllergies}
-					placeholder="Select Allergies"
-				/>
-
-				{/* Form Actions */}
-				<div className="flex gap-3 border-t border-gray-200 pt-6">
-					<button
-						type="submit"
-						className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700"
+					<form
+						onSubmit={handleSubmit}
+						className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2"
 					>
-						Save patient
-					</button>
+						{error && (
+							<div
+								role="alert"
+								className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:col-span-2"
+							>
+								{error}
+							</div>
+						)}
 
-					<Link
-						to="/patients"
-						className="rounded-lg border border-gray-300 px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100"
-					>
-						Cancel
-					</Link>
+						{/* First Name */}
+						<div>
+							<label
+								htmlFor="firstName"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								First Name <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="firstName"
+								type="text"
+								required
+								value={firstName}
+								onChange={(event) => setFirstName(event.target.value)}
+								placeholder="Enter first name"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Last Name */}
+						<div>
+							<label
+								htmlFor="lastName"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								Last Name <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="lastName"
+								type="text"
+								required
+								value={lastName}
+								onChange={(event) => setLastName(event.target.value)}
+								placeholder="Enter last name"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Age */}
+						<div>
+							<label
+								htmlFor="age"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								Age (years) <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="age"
+								type="number"
+								min="1"
+								max="120"
+								step="1"
+								required
+								value={age}
+								onChange={(event) => setAge(event.target.value)}
+								placeholder="Enter age"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Weight */}
+						<div>
+							<label
+								htmlFor="weight"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								Weight (kg) <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="weight"
+								type="number"
+								min="0.1"
+								step="0.1"
+								required
+								value={weight}
+								onChange={(event) => setWeight(event.target.value)}
+								placeholder="Enter weight in kg"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Medical Conditions */}
+						<MultiSelectDropdown
+							label="Medical Conditions"
+							options={MEDICAL_CONDITIONS}
+							selectedValues={conditions}
+							onChange={setConditions}
+							placeholder="Select medical conditions"
+						/>
+
+						{/* Allergies */}
+						<MultiSelectDropdown
+							label="Allergies"
+							options={ALLERGIES}
+							selectedValues={allergies}
+							onChange={setAllergies}
+							placeholder="Select allergies"
+						/>
+
+						{/* Form Actions */}
+						<div className="flex justify-end gap-4 border-t border-gray-200 pt-5 sm:col-span-2">
+							<Link
+								to="/"
+								className="rounded-lg border border-gray-300 px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+							>
+								Cancel
+							</Link>
+
+							<button
+								type="submit"
+								className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+							>
+								Save Patient
+							</button>
+						</div>
+					</form>
 				</div>
-			</form>
+			</div>
 		</div>
 	);
 }

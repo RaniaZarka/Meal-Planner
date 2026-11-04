@@ -11,6 +11,7 @@ import {
 	type ReviewRow,
 } from "@/lib/dayReview";
 import { getPatientLimits } from "@/lib/patientLimits";
+import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 import { useSignOffStore } from "@/stores/signOffStore";
@@ -126,7 +127,7 @@ function DayReviewPage() {
 			<div className="mt-6">
 				<h1 className="text-3xl font-bold">Day review</h1>
 				<p className="mt-2 text-sm text-muted-foreground">
-					{patient.name} · where every limit ended up today
+					{getPatientFullName(patient)} · where every limit ended up today
 				</p>
 			</div>
 

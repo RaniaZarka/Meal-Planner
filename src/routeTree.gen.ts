@@ -14,6 +14,7 @@ import { Route as ComponentTestRouteImport } from './routes/component-test'
 import { Route as PatientsIndexRouteImport } from './routes/patients/index'
 import { Route as PatientsNewRouteImport } from './routes/patients/new'
 import { Route as PatientsPatientIdIndexRouteImport } from './routes/patients/$patientId/index'
+import { Route as PatientsPatientIdDayRouteImport } from './routes/patients/$patientId/day'
 import { Route as PatientsPatientIdReviewRouteImport } from './routes/patients/$patientId/review'
 import { Route as PatientsPatientIdMealsMealIdIndexRouteImport } from './routes/patients/$patientId/meals/$mealId/index'
 import { Route as PatientsPatientIdMealsMealIdFoodFoodIdRouteImport } from './routes/patients/$patientId/meals/$mealId/food/$foodId'
@@ -43,6 +44,11 @@ const PatientsPatientIdIndexRoute = PatientsPatientIdIndexRouteImport.update({
   path: '/patients/$patientId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatientsPatientIdDayRoute = PatientsPatientIdDayRouteImport.update({
+  id: '/patients/$patientId/day',
+  path: '/patients/$patientId/day',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatientsPatientIdReviewRoute = PatientsPatientIdReviewRouteImport.update({
   id: '/patients/$patientId/review',
   path: '/patients/$patientId/review',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
   '/patients/': typeof PatientsIndexRoute
+  '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
   '/patients/$patientId/': typeof PatientsPatientIdIndexRoute
   '/patients/$patientId/meals/$mealId/': typeof PatientsPatientIdMealsMealIdIndexRoute
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
   '/patients': typeof PatientsIndexRoute
+  '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
   '/patients/$patientId': typeof PatientsPatientIdIndexRoute
   '/patients/$patientId/meals/$mealId': typeof PatientsPatientIdMealsMealIdIndexRoute
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/component-test': typeof ComponentTestRoute
   '/patients/new': typeof PatientsNewRoute
   '/patients/': typeof PatientsIndexRoute
+  '/patients/$patientId/day': typeof PatientsPatientIdDayRoute
   '/patients/$patientId/review': typeof PatientsPatientIdReviewRoute
   '/patients/$patientId/': typeof PatientsPatientIdIndexRoute
   '/patients/$patientId/meals/$mealId/': typeof PatientsPatientIdMealsMealIdIndexRoute
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/component-test'
     | '/patients/new'
     | '/patients/'
+    | '/patients/$patientId/day'
     | '/patients/$patientId/review'
     | '/patients/$patientId/'
     | '/patients/$patientId/meals/$mealId/'
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/component-test'
     | '/patients/new'
     | '/patients'
+    | '/patients/$patientId/day'
     | '/patients/$patientId/review'
     | '/patients/$patientId'
     | '/patients/$patientId/meals/$mealId'
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/component-test'
     | '/patients/new'
     | '/patients/'
+    | '/patients/$patientId/day'
     | '/patients/$patientId/review'
     | '/patients/$patientId/'
     | '/patients/$patientId/meals/$mealId/'
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   ComponentTestRoute: typeof ComponentTestRoute
   PatientsNewRoute: typeof PatientsNewRoute
   PatientsIndexRoute: typeof PatientsIndexRoute
+  PatientsPatientIdDayRoute: typeof PatientsPatientIdDayRoute
   PatientsPatientIdReviewRoute: typeof PatientsPatientIdReviewRoute
   PatientsPatientIdIndexRoute: typeof PatientsPatientIdIndexRoute
   PatientsPatientIdMealsMealIdIndexRoute: typeof PatientsPatientIdMealsMealIdIndexRoute
@@ -173,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientsPatientIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patients/$patientId/day': {
+      id: '/patients/$patientId/day'
+      path: '/patients/$patientId/day'
+      fullPath: '/patients/$patientId/day'
+      preLoaderRoute: typeof PatientsPatientIdDayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/patients/$patientId/review': {
       id: '/patients/$patientId/review'
       path: '/patients/$patientId/review'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   ComponentTestRoute: ComponentTestRoute,
   PatientsNewRoute: PatientsNewRoute,
   PatientsIndexRoute: PatientsIndexRoute,
+  PatientsPatientIdDayRoute: PatientsPatientIdDayRoute,
   PatientsPatientIdReviewRoute: PatientsPatientIdReviewRoute,
   PatientsPatientIdIndexRoute: PatientsPatientIdIndexRoute,
   PatientsPatientIdMealsMealIdIndexRoute:
