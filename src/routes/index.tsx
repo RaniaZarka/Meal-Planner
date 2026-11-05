@@ -33,9 +33,9 @@ function HomePage() {
 	}
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+		<div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
 			{/* Home page header */}
-			<div className="mb-8">
+			<div className="mb-6">
 				<h1 className="text-3xl font-bold text-gray-900">
 					Clinical Meal Planner
 				</h1>
@@ -46,7 +46,7 @@ function HomePage() {
 			</div>
 
 			{/* Patient list header */}
-			<div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+			<div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div>
 					<h2 className="text-2xl font-semibold text-gray-900">Patient List</h2>
 
@@ -74,7 +74,7 @@ function HomePage() {
 			</div>
 
 			{/* Patient search */}
-			<div className="mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+			<div className="mb-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
 				<label
 					htmlFor="patient-search"
 					className="mb-2 block text-sm font-medium text-gray-700"
@@ -126,58 +126,50 @@ function HomePage() {
 					)}
 				</div>
 			) : (
-				<div className="space-y-2">
+				<div className="space-y-3">
 					{filteredPatients.map((patient) => (
 						<div
 							key={patient.id}
-							className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm"
+							className="grid grid-cols-1 items-center gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm sm:grid-cols-[minmax(0,1.2fr)_minmax(90px,0.6fr)_minmax(90px,0.6fr)_minmax(0,2fr)_minmax(0,1fr)_40px] sm:gap-4"
 						>
-							{/* Patient Name */}
-							<div className="w-32 shrink-0">
+							<div className="min-w-0">
+								<p className="mb-1 text-xs text-gray-500">Patient</p>
 								<Link
 									to="/patients/$patientId"
 									params={{ patientId: patient.id }}
-									className="text-sm font-semibold text-blue-600 hover:underline"
+									className="break-words text-sm font-semibold text-blue-600 hover:underline"
 								>
 									{getPatientFullName(patient)}
 								</Link>
 							</div>
-							{/* Age */}
-							<div>
-								<p className="text-sm text-gray-500">Age</p>
-								<p className="text-gray-900">
+							<div className="min-w-0">
+								<p className="mb-1 text-xs text-gray-500">Age</p>
+								<p className="text-sm text-gray-900">
 									{patient.age !== undefined ? `${patient.age} years` : "—"}
 								</p>
 							</div>
-							{/* Weight */}
-							<div className="w-20 shrink-0 text-sm text-gray-700">
-								<p className="text-xs text-gray-500">Weight</p>
-								<p className="text-sm text-gray-800">{patient.weight} kg</p>
+							<div className="min-w-0">
+								<p className="mb-1 text-xs text-gray-500">Weight</p>
+								<p className="text-sm text-gray-900">{patient.weight} kg</p>
 							</div>
-
-							{/* Medical Conditions */}
-							<div className="min-w-0 flex-1 text-sm text-gray-400">
-								<p className="text-xs text-gray-500">Medical Conditions</p>
-								<p className="text-sm text-gray-800">
+							<div className="min-w-0">
+								<p className="mb-1 text-xs text-gray-500">Medical Conditions</p>
+								<p className="break-words text-sm text-gray-900">
 									{patient.conditions.join(", ") || "None"}
 								</p>
 							</div>
-
-							{/* Allergies */}
-							<div className="w-50 shrink-0 text-sm text-gray-400">
-								<p className="text-xs text-gray-500">Allergies</p>
-								<p className="text-sm text-gray-800">
+							<div className="min-w-0">
+								<p className="mb-1 text-xs text-gray-500">Allergies</p>
+								<p className="break-words text-sm text-gray-900">
 									{patient.allergies.join(", ") || "None"}
 								</p>
 							</div>
-
-							{/* Delete Button */}
 							<button
 								type="button"
 								onClick={() =>
 									handleDelete(patient.id, getPatientFullName(patient))
 								}
-								className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600"
+								className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600"
 								aria-label={`Delete ${getPatientFullName(patient)}`}
 								title={`Delete ${getPatientFullName(patient)}`}
 							>
