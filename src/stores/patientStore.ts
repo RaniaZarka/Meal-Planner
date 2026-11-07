@@ -1,14 +1,21 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+
 import type { Patient } from "../data/patients";
 import { patients as samplePatients } from "../data/patients";
 
 type NewPatient = Omit<Patient, "id">;
+type PatientUpdates = Partial<Omit<Patient, "id">>;
 
 type PatientStore = {
 	patients: Patient[];
+
 	addPatient: (patient: NewPatient) => Patient;
+
 	getPatient: (id: string) => Patient | undefined;
+
+	updatePatient: (id: string, updates: PatientUpdates) => void;
+
 	deletePatient: (id: string) => void;
 };
 
@@ -32,6 +39,14 @@ export const usePatientStore = create<PatientStore>()(
 
 			getPatient: (id) => get().patients.find((patient) => patient.id === id),
 
+			updatePatient: (id, updates) => {
+				set((state) => ({
+					patients: state.patients.map((patient) =>
+						patient.id === id ? { ...patient, ...updates } : patient,
+					),
+				}));
+			},
+
 			deletePatient: (id) => {
 				set((state) => ({
 					patients: state.patients.filter((patient) => patient.id !== id),
@@ -40,7 +55,9 @@ export const usePatientStore = create<PatientStore>()(
 		}),
 		{
 			name: "clinical-meal-planner-patients",
+
 			storage: createJSONStorage(() => localStorage),
+
 			partialize: (state) => ({
 				patients: state.patients,
 			}),

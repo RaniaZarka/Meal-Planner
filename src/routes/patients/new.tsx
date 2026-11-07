@@ -1,226 +1,241 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
-import { usePatientStore } from "../../stores/patientStore";
+import { useState } from "react";
+import MultiSelectDropdown from "@/components/MultiSelectDropdown";
+import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/new")({
 	component: NewPatientPage,
 });
 
-const conditionOptions = [
+const MEDICAL_CONDITIONS = [
 	"Type 2 diabetes",
+	"Type 1 diabetes",
 	"High blood pressure",
 	"Heart failure",
-	"Kidney disease stage 1",
-	"Kidney disease stage 2",
 	"Kidney disease stage 3",
 	"Kidney disease stage 4",
-	"Kidney disease stage 5",
 ];
 
-const allergyOptions = ["Peanut", "Shellfish", "Milk", "Egg", "Soy", "Wheat"];
+const ALLERGIES = [
+	"Peanut",
+	"Shellfish",
+	"Milk",
+	"Egg",
+	"Soy",
+	"Wheat",
+	"Fish",
+	"Tree nuts",
+];
 
 function NewPatientPage() {
 	const navigate = useNavigate();
 	const addPatient = usePatientStore((state) => state.addPatient);
 
-	const [name, setName] = useState("");
+	const [firstName, setFirstName] = useState("");
+	const [lastName, setLastName] = useState("");
+	const [age, setAge] = useState("");
 	const [weight, setWeight] = useState("");
 	const [conditions, setConditions] = useState<string[]>([]);
 	const [allergies, setAllergies] = useState<string[]>([]);
 	const [error, setError] = useState("");
 
-	function toggleCondition(condition: string) {
-		setConditions((current) =>
-			current.includes(condition)
-				? current.filter((item) => item !== condition)
-				: [...current, condition],
-		);
-	}
-
-	function toggleAllergy(allergy: string) {
-		setAllergies((current) =>
-			current.includes(allergy)
-				? current.filter((item) => item !== allergy)
-				: [...current, allergy],
-		);
-	}
-
-	function handleSubmit(event: FormEvent<HTMLFormElement>) {
+	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setError("");
 
-		const trimmedName = name.trim();
-		const numericWeight = Number(weight);
+		const trimmedFirstName = firstName.trim();
+		const trimmedLastName = lastName.trim();
+		const patientAge = Number(age);
+		const patientWeight = Number(weight);
 
-		if (!trimmedName) {
-			setError("Please enter the patient's name.");
+		if (!trimmedFirstName || !trimmedLastName) {
+			setError("First name and last name are required.");
 			return;
 		}
 
 		if (
-			!weight.trim() ||
-			!Number.isFinite(numericWeight) ||
-			numericWeight <= 0
+			age.trim() === "" ||
+			!Number.isInteger(patientAge) ||
+			patientAge < 1 ||
+			patientAge > 120
 		) {
-			setError("Please enter a valid weight greater than zero.");
+			setError("Please enter a valid age between 1 and 120.");
 			return;
 		}
 
-		// A patient can have multiple conditions and allergies.
-		// The arrays are saved directly to the Zustand store.
-		const savedPatient = addPatient({
-			name: trimmedName,
-			weight: numericWeight,
+		if (
+			weight.trim() === "" ||
+			!Number.isFinite(patientWeight) ||
+			patientWeight <= 0
+		) {
+			setError("Please enter a valid weight greater than 0.");
+			return;
+		}
+
+		addPatient({
+			firstName: trimmedFirstName,
+			lastName: trimmedLastName,
+			age: patientAge,
+			weight: patientWeight,
 			conditions,
 			allergies,
 		});
 
-		navigate({
-			to: "/patients/$patientId",
-			params: { patientId: savedPatient.id },
-		});
+		navigate({ to: "/" });
 	}
 
 	return (
-		<div className="mx-auto max-w-5xl">
-			<Link to="/" className="text-sm text-blue-600 hover:underline">
-				← Back to patients
-			</Link>
+		<div className="min-h-screen bg-gray-50 px-4 py-8">
+			<div className="mx-auto max-w-4xl">
+				<Link
+					to="/"
+					className="text-sm font-medium text-blue-600 hover:underline"
+				>
+					← Back to Patient List
+				</Link>
 
-			<h1 className="mt-5 text-3xl font-bold text-gray-900">New patient</h1>
+				<div className="mt-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+					<h1 className="text-3xl font-bold text-gray-900">Add New Patient</h1>
 
-			<p className="mt-2 text-sm text-gray-500">
-				Enter the patient's details to create a profile.
-			</p>
-
-			<form
-				onSubmit={handleSubmit}
-				className="mt-6 space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
-			>
-				{/* Patient name */}
-				<div>
-					<label
-						htmlFor="patient-name"
-						className="mb-2 block text-sm font-medium text-gray-700"
-					>
-						Patient name
-					</label>
-
-					<input
-						id="patient-name"
-						type="text"
-						value={name}
-						onChange={(event) => setName(event.target.value)}
-						placeholder="Enter patient name"
-						required
-						className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-blue-500 focus:outline-none"
-					/>
-				</div>
-
-				{/* Weight */}
-				<div>
-					<label
-						htmlFor="patient-weight"
-						className="mb-2 block text-sm font-medium text-gray-700"
-					>
-						Weight (kg)
-					</label>
-
-					<input
-						id="patient-weight"
-						type="number"
-						min="0.1"
-						step="0.1"
-						value={weight}
-						onChange={(event) => setWeight(event.target.value)}
-						placeholder="e.g. 75"
-						required
-						className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-blue-500 focus:outline-none"
-					/>
-				</div>
-
-				{/* Medical conditions */}
-				<fieldset>
-					<legend className="mb-3 text-sm font-medium text-gray-700">
-						Medical conditions
-					</legend>
-
-					<div className="flex flex-wrap gap-3">
-						{conditionOptions.map((condition) => {
-							const selected = conditions.includes(condition);
-
-							return (
-								<button
-									key={condition}
-									type="button"
-									aria-pressed={selected}
-									onClick={() => toggleCondition(condition)}
-									className={`rounded-lg border px-4 py-2 text-sm transition-colors ${
-										selected
-											? "border-gray-900 bg-gray-900 text-white"
-											: "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-									}`}
-								>
-									{condition}
-								</button>
-							);
-						})}
-					</div>
-				</fieldset>
-
-				{/* Allergies */}
-				<fieldset>
-					<legend className="mb-3 text-sm font-medium text-gray-700">
-						Allergies
-					</legend>
-
-					<div className="flex flex-wrap gap-3">
-						{allergyOptions.map((allergy) => {
-							const selected = allergies.includes(allergy);
-
-							return (
-								<button
-									key={allergy}
-									type="button"
-									aria-pressed={selected}
-									onClick={() => toggleAllergy(allergy)}
-									className={`rounded-lg border px-4 py-2 text-sm transition-colors ${
-										selected
-											? "border-gray-900 bg-gray-900 text-white"
-											: "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-									}`}
-								>
-									{allergy}
-								</button>
-							);
-						})}
-					</div>
-				</fieldset>
-
-				{/* Validation error */}
-				{error && (
-					<p role="alert" className="text-sm text-red-600">
-						{error}
+					<p className="mt-2 text-sm text-gray-500">
+						Enter patient details to create a new patient profile.
 					</p>
-				)}
 
-				{/* Form actions */}
-				<div className="flex flex-wrap gap-3 border-t border-gray-200 pt-6">
-					<button
-						type="submit"
-						className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700"
+					<form
+						onSubmit={handleSubmit}
+						className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2"
 					>
-						Save patient
-					</button>
+						{error && (
+							<div
+								role="alert"
+								className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:col-span-2"
+							>
+								{error}
+							</div>
+						)}
 
-					<Link
-						to="/patients"
-						className="rounded-lg border border-gray-300 px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100"
-					>
-						Cancel
-					</Link>
+						{/* First Name */}
+						<div>
+							<label
+								htmlFor="firstName"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								First Name <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="firstName"
+								type="text"
+								required
+								value={firstName}
+								onChange={(event) => setFirstName(event.target.value)}
+								placeholder="Enter first name"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Last Name */}
+						<div>
+							<label
+								htmlFor="lastName"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								Last Name <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="lastName"
+								type="text"
+								required
+								value={lastName}
+								onChange={(event) => setLastName(event.target.value)}
+								placeholder="Enter last name"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Age */}
+						<div>
+							<label
+								htmlFor="age"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								Age (years) <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="age"
+								type="number"
+								min="1"
+								max="120"
+								step="1"
+								required
+								value={age}
+								onChange={(event) => setAge(event.target.value)}
+								placeholder="Enter age"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Weight */}
+						<div>
+							<label
+								htmlFor="weight"
+								className="mb-2 block text-sm font-medium text-gray-700"
+							>
+								Weight (kg) <span className="text-red-600">*</span>
+							</label>
+
+							<input
+								id="weight"
+								type="number"
+								min="0.1"
+								step="0.1"
+								required
+								value={weight}
+								onChange={(event) => setWeight(event.target.value)}
+								placeholder="Enter weight in kg"
+								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
+							/>
+						</div>
+
+						{/* Medical Conditions */}
+						<MultiSelectDropdown
+							label="Medical Conditions"
+							options={MEDICAL_CONDITIONS}
+							selectedValues={conditions}
+							onChange={setConditions}
+							placeholder="Select medical conditions"
+						/>
+
+						{/* Allergies */}
+						<MultiSelectDropdown
+							label="Allergies"
+							options={ALLERGIES}
+							selectedValues={allergies}
+							onChange={setAllergies}
+							placeholder="Select allergies"
+						/>
+
+						{/* Form Actions */}
+						<div className="flex justify-end gap-4 border-t border-gray-200 pt-5 sm:col-span-2">
+							<Link
+								to="/"
+								className="rounded-lg border border-gray-300 px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+							>
+								Cancel
+							</Link>
+
+							<button
+								type="submit"
+								className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+							>
+								Save Patient
+							</button>
+						</div>
+					</form>
 				</div>
-			</form>
+			</div>
 		</div>
 	);
 }
