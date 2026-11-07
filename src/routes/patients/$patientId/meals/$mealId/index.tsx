@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { checkFoodAllergies } from "@/lib/allergyCheck";
 import { searchFoods } from "@/lib/api";
 import { getPatientFullName } from "@/lib/patientName";
 
@@ -267,42 +268,59 @@ function MealBuilderPage() {
 							{/* Food Search Results */}
 							<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
 								{isSearchable &&
-									foods?.map((food) => (
-										<li
-											key={food.fdcId}
-											className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
-										>
-											{/* Food Details Link */}
-											<Link
-												to="/patients/$patientId/meals/$mealId/food/$foodId"
-												params={{
-													patientId,
-													mealId: selectedMeal,
-													foodId: String(food.fdcId),
-												}}
-												className="min-w-0"
-											>
-												<p className="truncate text-sm font-medium hover:underline">
-													{food.description}
-												</p>
+									foods?.map((food) => {
+										const allergyFlags = checkFoodAllergies(
+											food,
+											patient.allergies,
+										);
+										const noIngredientList =
+											patient.allergies.length > 0 && !food.ingredients;
 
-												{food.dataType && (
-													<Badge variant="outline" className="mt-1">
-														{food.dataType}
-													</Badge>
-												)}
-											</Link>
-
-											{/* Add Food Button */}
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => addFood(patientId, selectedMeal, food)}
+										return (
+											<li
+												key={food.fdcId}
+												className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
 											>
-												Add
-											</Button>
-										</li>
-									))}
+												{/* Food Details Link */}
+												<Link
+													to="/patients/$patientId/meals/$mealId/food/$foodId"
+													params={{
+														patientId,
+														mealId: selectedMeal,
+														foodId: String(food.fdcId),
+													}}
+													className="min-w-0"
+												>
+													<p className="truncate text-sm font-medium hover:underline">
+														{food.description}
+													</p>
+
+													<div className="mt-1 flex flex-wrap items-center gap-1">
+														{allergyFlags.map((flag) => (
+															<Badge key={flag.key} variant="destructive">
+																⚠ {flag.label}
+															</Badge>
+														))}
+
+														{allergyFlags.length === 0 && noIngredientList && (
+															<span className="text-xs text-muted-foreground">
+																No ingredient list
+															</span>
+														)}
+													</div>
+												</Link>
+
+												{/* Add Food Button */}
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => addFood(patientId, selectedMeal, food)}
+												>
+													Add
+												</Button>
+											</li>
+										);
+									})}
 							</ul>
 						</CardContent>
 					</Card>
