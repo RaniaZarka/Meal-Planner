@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { ClashWarning } from "@/components/ClashWarning";
+import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
+import { findClashes } from "@/lib/clashes";
+import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -34,6 +38,7 @@ function PatientProfilePage() {
 	const patient = usePatientStore((state) =>
 		state.patients.find((item) => item.id === patientId),
 	);
+	const clashes = patient ? findClashes(patient) : [];
 
 	const updatePatient = usePatientStore((state) => state.updatePatient);
 
@@ -141,6 +146,8 @@ function PatientProfilePage() {
 		);
 	}
 
+	const patientLimits = getPatientLimits(patient).limits;
+
 	return (
 		<div className="min-h-screen bg-gray-50 px-4 py-8">
 			<div className="mx-auto max-w-6xl">
@@ -185,6 +192,13 @@ function PatientProfilePage() {
 									className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-900"
 								>
 									Plan Meals
+								</Link>
+								<Link
+									to="/patients/$patientId/day"
+									params={{ patientId }}
+									className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700"
+								>
+									Open Patient Day
 								</Link>
 							</div>
 						)}
@@ -363,6 +377,63 @@ function PatientProfilePage() {
 						</div>
 					)}
 				</div>
+				{!isEditing && clashes.length > 0 && (
+					<div className="mt-6">
+						<ClashWarning clashes={clashes} />
+					</div>
+				)}
+				{!isEditing && (
+					<div className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+						<h2 className="mb-6 text-xl font-semibold text-gray-900">
+							Nutrient Limits
+						</h2>
+
+						<div className="space-y-6">
+							{(["day", "meal"] as const).map((scope) => {
+								const limits = patientLimits.filter(
+									(limit) => limit.scope === scope,
+								);
+
+								if (limits.length === 0) return null;
+
+								return (
+									<div key={scope}>
+										<p className="mb-2 text-sm font-medium text-gray-500">
+											Per {scope}
+										</p>
+
+										<ul className="space-y-2">
+											{limits.map((limit) => (
+												<li
+													key={limit.nutrient}
+													className="flex items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm"
+												>
+													<span className="capitalize text-gray-900">
+														{limit.nutrient}
+													</span>
+
+													<span className="text-gray-500">
+														{limit.max !== undefined &&
+															`Max ${limit.max} ${limit.unit}`}
+														{limit.min !== undefined &&
+															`Min ${limit.min} ${limit.unit}`}
+														{" · "}
+														{limit.maxSetBy ?? limit.minSetBy}
+													</span>
+												</li>
+											))}
+										</ul>
+									</div>
+								);
+							})}
+
+							<div className="flex items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm">
+								<span className="text-gray-900">Fluid</span>
+								<LimitStatusBadge status="not-tracked" />
+							</div>
+						</div>
+					</div>
+				)}
 			</div>
 		</div>
 	);
