@@ -44,7 +44,7 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 	const stillLoading = mealFoods.length > 0 && detailsQuery.isPending;
 
 	return (
-		<div className="space-y-3 border-t pt-3">
+		<div className="space-y-3 border-t border-border pt-3">
 			<h3 className="font-semibold">Meal limits</h3>
 
 			{stillLoading && (

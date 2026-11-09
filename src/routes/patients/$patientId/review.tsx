@@ -87,7 +87,7 @@ function DayReviewPage() {
 
 	if (!patient) {
 		return (
-			<div className="mx-auto max-w-5xl px-4 py-8">
+			<div className="w-full space-y-6">
 				<h1 className="text-2xl font-bold">Patient not found</h1>
 				<Link to="/" className="mt-4 inline-block text-sm hover:underline">
 					← Back to patients
@@ -115,17 +115,19 @@ function DayReviewPage() {
 		fdcIds.length > 0 && !foodDetails.isLoading && !foodDetails.hasError;
 
 	return (
-		<div className="mx-auto max-w-5xl px-4 py-8">
+		<div className="w-full space-y-6">
 			<Link
 				to="/patients/$patientId"
 				params={{ patientId }}
-				className="text-sm font-medium hover:underline"
+				className="text-sm font-medium text-primary hover:underline"
 			>
 				← Back to patient day
 			</Link>
 
-			<div className="mt-6">
-				<h1 className="text-3xl font-bold">Day review</h1>
+			<div>
+				<h1 className="text-3xl font-bold tracking-tight text-foreground">
+					Day review
+				</h1>
 				<p className="mt-2 text-sm text-muted-foreground">
 					{getPatientFullName(patient)} · where every limit ended up today
 				</p>
@@ -138,28 +140,28 @@ function DayReviewPage() {
 			)}
 
 			{foodDetails.hasError && (
-				<p className="mt-6 text-sm text-destructive">
+				<p className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
 					Some food data could not be loaded. Try reloading the page.
 				</p>
 			)}
 
 			{unrecognisedConditions.length > 0 && (
-				<p className="mt-6 text-sm text-destructive">
+				<p className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
 					No limits found for: {unrecognisedConditions.join(", ")}. Check these
 					conditions on the patient page.
 				</p>
 			)}
 
 			{fdcIds.length === 0 && (
-				<p className="mt-6 text-sm text-muted-foreground">
+				<p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
 					No foods have been added to any meal yet.
 				</p>
 			)}
 
 			{/* Limits table */}
-			<div className="mt-6 overflow-x-auto rounded-xl border bg-card">
+			<div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
 				<table className="w-full text-left text-sm">
-					<thead className="border-b bg-muted text-muted-foreground">
+					<thead className="border-b border-border bg-muted/70 text-muted-foreground">
 						<tr>
 							<th className="px-4 py-3 font-medium">Limit</th>
 							<th className="px-4 py-3 font-medium">Total</th>
@@ -169,7 +171,10 @@ function DayReviewPage() {
 					</thead>
 					<tbody>
 						{rows.map((row) => (
-							<tr key={row.key} className="border-b last:border-b-0">
+							<tr
+								key={row.key}
+								className="border-b border-border/70 last:border-b-0 hover:bg-muted/30"
+							>
 								<td className="px-4 py-3">
 									<p className="font-medium">{row.label}</p>
 									<p className="text-xs text-muted-foreground">
@@ -207,9 +212,9 @@ function DayReviewPage() {
 			</div>
 
 			{/* Sign off */}
-			<div className="mt-6">
+			<div>
 				{isSignedOff ? (
-					<div className="rounded-xl border bg-card p-6">
+					<div className="rounded-xl border border-border bg-card p-6 shadow-sm">
 						<p className="font-semibold">Plan signed off by you</p>
 						<p className="mt-1 text-sm text-muted-foreground">
 							{formatDate(lastSignOff.signedAt)}
@@ -218,7 +223,7 @@ function DayReviewPage() {
 				) : (
 					<>
 						{hasChangedSinceSignOff && (
-							<p className="mb-3 text-sm text-muted-foreground">
+							<p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
 								The plan changed after you signed it off on{" "}
 								{formatDate(lastSignOff.signedAt)}. Sign it off again.
 							</p>

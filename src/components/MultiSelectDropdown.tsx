@@ -70,7 +70,7 @@ export default function MultiSelectDropdown({
 			{/* Field Label */}
 			<span
 				id={labelId}
-				className="mb-2 block text-sm font-medium text-gray-700"
+				className="mb-2 block text-sm font-medium text-foreground"
 			>
 				{label}
 			</span>
@@ -83,7 +83,7 @@ export default function MultiSelectDropdown({
 				aria-haspopup="listbox"
 				disabled={disabled}
 				onClick={handleToggleDropdown}
-				className="flex h-12 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 text-left text-sm text-gray-700 shadow-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+				className="flex h-12 w-full items-center justify-between rounded-lg border border-input bg-background px-4 text-left text-sm text-foreground shadow-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 			>
 				<span className="truncate">
 					{selectedValues.length > 0
@@ -100,10 +100,10 @@ export default function MultiSelectDropdown({
 
 			{/* Dropdown Options */}
 			{isOpen && !disabled && (
-				<div className="absolute z-50 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-lg">
+				<div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-popover shadow-lg">
 					{/* Search Input */}
-					<div className="relative border-b border-gray-200 p-2">
-						<Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+					<div className="relative border-b border-border p-2">
+						<Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
 						<input
 							type="text"
@@ -111,7 +111,7 @@ export default function MultiSelectDropdown({
 							onChange={(event) => setSearchTerm(event.target.value)}
 							placeholder="Search..."
 							aria-label={`Search ${label}`}
-							className="w-full rounded-md border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+							className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 					</div>
 
@@ -121,7 +121,7 @@ export default function MultiSelectDropdown({
 						className="max-h-52 overflow-y-auto p-2"
 					>
 						{filteredOptions.length === 0 ? (
-							<p className="px-3 py-2 text-sm text-gray-500">
+							<p className="px-3 py-2 text-sm text-muted-foreground">
 								No matching options found.
 							</p>
 						) : (
@@ -131,20 +131,20 @@ export default function MultiSelectDropdown({
 								return (
 									<label
 										key={option}
-										className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+										className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground hover:bg-accent"
 									>
 										<input
 											type="checkbox"
 											checked={isSelected}
 											onChange={() => handleToggleOption(option)}
-											className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+											className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
 										/>
 
 										<span className="flex-1">{option}</span>
 
 										{isSelected && (
 											<Check
-												className="h-4 w-4 text-blue-600"
+												className="h-4 w-4 text-primary"
 												aria-hidden="true"
 											/>
 										)}
@@ -159,7 +159,9 @@ export default function MultiSelectDropdown({
 			{/* Selected Values */}
 			{selectedValues.length > 0 && (
 				<div className="mt-2">
-					<p className="text-sm text-gray-600">{selectedValues.join(", ")}</p>
+					<p className="text-sm text-muted-foreground">
+						{selectedValues.join(", ")}
+					</p>
 				</div>
 			)}
 		</div>
