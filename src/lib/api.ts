@@ -28,7 +28,7 @@ export interface FoodNutrient {
 // a search like "apples" with 1000+ irrelevant results. Excluding it by
 // default keeps results to the plain, generic foods a meal is built from.
 const GENERIC_DATA_TYPES = ["Foundation"];
-
+//, "SR Legacy"
 // Search for foods by name
 export async function searchFoods(
 	query: string,
