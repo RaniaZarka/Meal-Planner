@@ -13,7 +13,7 @@ function ComponentTestPage() {
 		{ name: "Not tracked", status: "not-tracked" as const, percentage: null },
 	];
 	return (
-		<main className="mx-auto w-full max-w-3xl p-4 sm:p-8">
+		<div className="w-full">
 			{" "}
 			<h1 className="mb-2 text-2xl font-semibold">
 				{" "}
@@ -60,6 +60,6 @@ function ComponentTestPage() {
 					</Card>
 				))}{" "}
 			</div>{" "}
-		</main>
+		</div>
 	);
 }

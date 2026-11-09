@@ -10,11 +10,14 @@ interface LimitStatusBadgeProps {
 	percentage?: number | null;
 }
 const statusStyles: Record<LimitStatus, string> = {
-	safe: "border-green-200 bg-green-100 text-green-800",
-	close: "border-amber-200 bg-amber-100 text-amber-800",
-	broken: "border-red-200 bg-red-100 text-red-800",
-	"not-tracked": "border-gray-200 bg-gray-100 text-gray-600",
-	incomplete: "border-orange-200 bg-orange-100 text-orange-800",
+	safe: "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-200",
+	close:
+		"border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200",
+	broken:
+		"border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
+	"not-tracked": "border-border bg-muted text-muted-foreground",
+	incomplete:
+		"border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-200",
 };
 const statusLabels: Record<LimitStatus, string> = {
 	safe: "Safe",
@@ -42,8 +45,7 @@ export function LimitStatusBadge({
 			className={statusStyles[status]}
 			aria-label={label}
 		>
-			{" "}
-			{label}{" "}
+			{label}
 		</Badge>
 	);
 }

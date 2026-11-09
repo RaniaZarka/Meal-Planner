@@ -45,6 +45,18 @@ pnpm dev
 | `pnpm check`     | Run the linter and formatter (Biome)   |
 | `pnpm typecheck` | Check for TypeScript errors            |
 
+## Project-specific instructions
+
+This repository's app is the **Clinical Meal Planner**, a standalone tool for dietitians. Before changing a feature, read the [problem brief](./docs/brief.md) and [coding conventions](./docs/conventions.md).
+
+- Keep work focused on helping dietitians manage patient profiles and build meal plans. Do not add links to hospital systems.
+- Use `src/lib/constraints.ts` as the source for medical limits and allergy terms. Do not make up or research replacement medical limits.
+- Preserve the difference between meal and daily limits, and account for weight-based limits. When conditions conflict, show the clash so the dietitian can decide; do not choose a clinical outcome automatically.
+- Flag possible allergens clearly. If nutrient data is missing, show that it is missing rather than treating it as zero.
+- Check the existing helpers in `src/lib/` and stores in `src/stores/` before adding duplicate rules or state.
+- Keep USDA API keys in the local `.env` file as `VITE_USDA_API_KEY`; never commit `.env` or other credentials. Use mock food data when the API is not needed.
+- Before sharing changes, run `pnpm check`, `pnpm typecheck`, and `pnpm build`.
+
 
 ## What's Inside
 
