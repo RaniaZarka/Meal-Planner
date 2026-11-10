@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { getFoodDetails } from "@/lib/api";
-import { NUTRIENT_IDS } from "@/lib/nutrientIds";
+import { missingDataText, sumNutrient } from "@/lib/dayReview";
 import { getPatientLimits } from "@/lib/patientLimits";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -41,6 +41,9 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 	}
 
 	const details = detailsQuery.data ?? [];
+	const detailsById = new Map(
+		details.map((food, index) => [mealFoods[index]?.fdcId, food]),
+	);
 	const stillLoading = mealFoods.length > 0 && detailsQuery.isPending;
 
 	return (
@@ -54,16 +57,13 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 			)}
 
 			{mealLimits.map((limit) => {
-				const nutrientId = NUTRIENT_IDS[limit.nutrient];
-				let hasMissingData = false;
-
-				const total = mealFoods.reduce((sum, entry, index) => {
-					const amount = details[index]?.foodNutrients?.find(
-						(item) => item.nutrient?.id === nutrientId,
-					)?.amount;
-					if (amount === undefined) hasMissingData = true;
-					return sum + (amount ?? 0) * (entry.portions ?? 1);
-				}, 0);
+				// A food with no value is listed by name, never counted as zero
+				const { total, missingFoods } = sumNutrient(
+					mealFoods,
+					detailsById,
+					limit.nutrient,
+				);
+				const hasMissingData = missingFoods.length > 0;
 
 				const max = limit.max as number;
 				const percentage = max === 0 ? 0 : (total / max) * 100;
@@ -90,7 +90,9 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 						</div>
 
 						<p className="text-sm">
-							{total.toFixed(0)} / {max} {limit.unit} per meal
+							{hasMissingData && !stillLoading
+								? missingDataText(missingFoods)
+								: `${total.toFixed(0)} / ${max} ${limit.unit} per meal`}
 						</p>
 
 						<LimitProgressBar
