@@ -86,6 +86,12 @@ export const sumNutrient = (
 	return { total, missingFoods };
 };
 
+// "Incomplete, no value for Vegetable soup" — shown instead of a total
+export const missingDataText = (missingFoods: string[]): string =>
+	missingFoods.length > 0
+		? `Incomplete, no value for ${[...new Set(missingFoods)].join(", ")}`
+		: "Incomplete, could not load nutrient data";
+
 export type ReviewStatus = LimitStatus | "not-tracked";
 
 export interface ReviewRow {

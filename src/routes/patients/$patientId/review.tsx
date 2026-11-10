@@ -189,7 +189,7 @@ function DayReviewPage() {
 										: `${formatAmount(row.total)} ${row.limit.unit}`}
 									{row.missingFoods.length > 0 && (
 										<p className="text-xs text-muted-foreground">
-											No value for {row.missingFoods.join(", ")}
+											No value for {[...new Set(row.missingFoods)].join(", ")}
 										</p>
 									)}
 									{row.isBelowMinimum && (

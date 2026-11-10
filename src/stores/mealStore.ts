@@ -39,19 +39,38 @@ export const useMealStore = create<MealStore>()(
 			addFood: (patientId, mealId, food) => {
 				const key = toMealKey(patientId, mealId);
 
-				const entry: MealFoodEntry = {
-					id: crypto.randomUUID(),
-					fdcId: food.fdcId,
-					description: food.description,
-					portions: 1,
-				};
+				set((state) => {
+					const foods = state.foodsByMeal[key] ?? [];
 
-				set((state) => ({
-					foodsByMeal: {
-						...state.foodsByMeal,
-						[key]: [...(state.foodsByMeal[key] ?? []), entry],
-					},
-				}));
+					// Adding a food that is already in the meal adds one more
+					// portion instead of a second row with the same food.
+					if (foods.some((entry) => entry.fdcId === food.fdcId)) {
+						return {
+							foodsByMeal: {
+								...state.foodsByMeal,
+								[key]: foods.map((entry) =>
+									entry.fdcId === food.fdcId
+										? { ...entry, portions: entry.portions + 1 }
+										: entry,
+								),
+							},
+						};
+					}
+
+					const entry: MealFoodEntry = {
+						id: crypto.randomUUID(),
+						fdcId: food.fdcId,
+						description: food.description,
+						portions: 1,
+					};
+
+					return {
+						foodsByMeal: {
+							...state.foodsByMeal,
+							[key]: [...foods, entry],
+						},
+					};
+				});
 			},
 
 			removeFood: (patientId, mealId, entryId) => {

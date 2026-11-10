@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
+import { getNutrientAmount } from "@/lib/dayReview";
 import { NUTRIENT_IDS } from "@/lib/nutrientIds";
 import { getPatientLimits, type Nutrient } from "@/lib/patientLimits";
 import { useMealStore } from "@/stores/mealStore";
@@ -69,9 +70,7 @@ function FoodCheckPage() {
 	).filter((nutrient): nutrient is Nutrient => NUTRIENT_IDS[nutrient] > 0);
 
 	const nutrientRows = trackedNutrients.map((nutrient) => {
-		const amount = food.foodNutrients?.find(
-			(item) => item.nutrient?.id === NUTRIENT_IDS[nutrient],
-		)?.amount;
+		const amount = getNutrientAmount(food, nutrient);
 
 		return {
 			nutrient,
@@ -120,7 +119,7 @@ function FoodCheckPage() {
 								{nutrient}
 							</span>
 							<span className="text-muted-foreground">
-								{amount === null ? "Not available" : amount.toFixed(0)}
+								{amount === null ? "No data" : amount.toFixed(0)}
 							</span>
 						</li>
 					))}

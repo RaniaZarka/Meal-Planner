@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { getFoodDetails } from "@/lib/api";
+import {
+	missingDataText,
+	type NutrientTotal,
+	sumNutrient,
+} from "@/lib/dayReview";
 import { findLimit, getPatientLimits } from "@/lib/patientLimits";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -17,14 +22,15 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
 
+	const emptyTotal: NutrientTotal = { total: 0, missingFoods: [] };
 	const [nutrientTotals, setNutrientTotals] = useState({
-		potassium: 0,
-		phosphorus: 0,
-		protein: 0,
+		potassium: emptyTotal,
+		phosphorus: emptyTotal,
+		protein: emptyTotal,
 	});
 
 	const [loading, setLoading] = useState(false);
-	const [hasMissingData, setHasMissingData] = useState(false);
+	const [loadFailed, setLoadFailed] = useState(false);
 
 	const allFoods = useMemo(() => {
 		const breakfast = foodsByMeal[`${patientId}:breakfast`] ?? [];
@@ -98,44 +104,20 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 				);
 				if (cancelled) return;
 
-				const totals = {
-					potassium: 0,
-					phosphorus: 0,
-					protein: 0,
-				};
+				const detailsById = new Map(
+					details.map((food, index) => [allFoods[index].fdcId, food]),
+				);
 
-				let missing = false;
-
-				details.forEach((food, index) => {
-					const portions = allFoods[index].portions ?? 1;
-
-					const nutrients = food.foodNutrients ?? [];
-
-					const getNutrient = (id: number) =>
-						nutrients.find((item) => item.nutrient?.id === id)?.amount;
-
-					const potassium = getNutrient(1092);
-					const phosphorus = getNutrient(1091);
-					const protein = getNutrient(1003);
-
-					if (
-						potassium === undefined ||
-						phosphorus === undefined ||
-						protein === undefined
-					) {
-						missing = true;
-					}
-
-					totals.potassium += (potassium ?? 0) * portions;
-					totals.phosphorus += (phosphorus ?? 0) * portions;
-					totals.protein += (protein ?? 0) * portions;
+				// A food with no value is listed by name, never counted as zero
+				setNutrientTotals({
+					potassium: sumNutrient(allFoods, detailsById, "potassium"),
+					phosphorus: sumNutrient(allFoods, detailsById, "phosphorus"),
+					protein: sumNutrient(allFoods, detailsById, "protein"),
 				});
-
-				setNutrientTotals(totals);
-				setHasMissingData(missing);
+				setLoadFailed(false);
 			} catch (error) {
 				console.error("Could not calculate nutrient totals:", error);
-				if (!cancelled) setHasMissingData(true);
+				if (!cancelled) setLoadFailed(true);
 			} finally {
 				if (!cancelled) setLoading(false);
 			}
@@ -184,7 +166,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 				if (!limit?.max) return null;
 
-				const total = nutrientTotals[key];
+				const { total, missingFoods } = nutrientTotals[key];
+				const hasMissingData = loadFailed || missingFoods.length > 0;
 				const percentage = (total / limit.max) * 100;
 
 				const status = hasMissingData
@@ -207,7 +190,9 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 						</div>
 
 						<p className="text-sm">
-							{total.toFixed(1)} {limit.unit} of {limit.max} {limit.unit} max
+							{hasMissingData
+								? missingDataText(missingFoods)
+								: `${total.toFixed(1)} ${limit.unit} of ${limit.max} ${limit.unit} max`}
 						</p>
 
 						<LimitProgressBar
