@@ -171,7 +171,7 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	return (
 		<div className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-sm">
-			<h2 className="text-lg font-semibold">Day limits</h2>
+			<h2 className="text-2xl font-bold text-foreground">Day limits</h2>
 
 			{loading && (
 				<p className="text-sm text-muted-foreground">
