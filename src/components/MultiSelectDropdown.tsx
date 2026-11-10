@@ -70,7 +70,7 @@ export default function MultiSelectDropdown({
 			{/* Field Label */}
 			<span
 				id={labelId}
-				className="mb-2 block text-sm font-medium text-foreground"
+				className="mb-2 block text-base font-semibold text-foreground"
 			>
 				{label}
 			</span>

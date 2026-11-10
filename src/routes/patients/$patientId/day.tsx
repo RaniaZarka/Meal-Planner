@@ -110,7 +110,7 @@ function PatientDayPage() {
 					{getPatientFullName(patient)} · Today
 				</h1>
 
-				<p className="mt-2 text-sm text-muted-foreground">
+				<p className="mt-2 text-base text-muted-foreground">
 					{patient.age !== undefined ? `${patient.age} years · ` : ""}
 					{patient.weight} kg · {patientConditions} · {patientAllergies}
 				</p>
@@ -131,11 +131,11 @@ function PatientDayPage() {
 								<div className="flex items-center justify-between gap-4">
 									{/* Meal Information */}
 									<div>
-										<h2 className="text-lg font-semibold text-foreground">
+										<h2 className="text-2xl font-bold text-foreground">
 											{meal.name}
 										</h2>
 
-										<p className="mt-2 text-sm text-muted-foreground">
+										<p className="mt-2 text-base text-muted-foreground">
 											{summary.foodCount === 0
 												? "No foods yet"
 												: `${summary.foodCount} foods`}
@@ -173,7 +173,7 @@ function PatientDayPage() {
 				{/* RIGHT: Day Summary */}
 				<div className="space-y-5 lg:col-span-2">
 					<div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-						<h2 className="mb-5 text-lg font-semibold text-foreground">
+						<h2 className="mb-5 text-2xl font-bold text-foreground">
 							Day so far
 						</h2>
 

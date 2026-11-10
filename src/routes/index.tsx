@@ -48,11 +48,9 @@ function HomePage() {
 			{/* Patient list header */}
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div>
-					<h2 className="text-xl font-semibold text-foreground">
-						Patient List
-					</h2>
+					<h2 className="text-3xl font-bold text-foreground">Patient List</h2>
 
-					<p className="mt-1 text-sm text-muted-foreground">
+					<p className="mt-1 text-base text-muted-foreground">
 						View and manage your patient profiles.
 					</p>
 				</div>
@@ -79,7 +77,7 @@ function HomePage() {
 			<div className="rounded-xl border border-border bg-card p-4 shadow-sm">
 				<label
 					htmlFor="patient-search"
-					className="mb-2 block text-sm font-medium text-foreground"
+					className="mb-2 block text-base font-semibold text-foreground"
 				>
 					Search Patient
 				</label>
@@ -111,7 +109,7 @@ function HomePage() {
 							: "No matching patients"}
 					</h3>
 
-					<p className="mt-2 text-sm text-muted-foreground">
+					<p className="mt-2 text-base text-muted-foreground">
 						{patients.length === 0
 							? "Create your first patient to get started."
 							: "Try searching with a different name or patient ID."}
@@ -135,7 +133,9 @@ function HomePage() {
 							className="grid grid-cols-1 items-center gap-3 rounded-xl border border-border bg-card px-5 py-4 shadow-sm transition-shadow hover:shadow-md sm:grid-cols-[minmax(0,1.2fr)_minmax(90px,0.6fr)_minmax(90px,0.6fr)_minmax(0,2fr)_minmax(0,1fr)_40px] sm:gap-4"
 						>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-muted-foreground">Patient</p>
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Patient
+								</p>
 								<Link
 									to="/patients/$patientId"
 									params={{ patientId: patient.id }}
@@ -145,17 +145,21 @@ function HomePage() {
 								</Link>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-muted-foreground">Age</p>
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Age
+								</p>
 								<p className="text-sm text-foreground">
 									{patient.age !== undefined ? `${patient.age} years` : "—"}
 								</p>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-muted-foreground">Weight</p>
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Weight
+								</p>
 								<p className="text-sm text-foreground">{patient.weight} kg</p>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-muted-foreground">
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
 									Medical Conditions
 								</p>
 								<p className="break-words text-sm text-foreground">
@@ -163,7 +167,9 @@ function HomePage() {
 								</p>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-muted-foreground">Allergies</p>
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Allergies
+								</p>
 								<p className="break-words text-sm text-foreground">
 									{patient.allergies.join(", ") || "None"}
 								</p>
