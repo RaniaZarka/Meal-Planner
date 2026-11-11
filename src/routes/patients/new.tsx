@@ -85,156 +85,153 @@ function NewPatientPage() {
 	}
 
 	return (
-		<div className="min-h-screen bg-gray-50 px-4 py-8">
-			<div className="mx-auto max-w-4xl">
-				<Link
-					to="/"
-					className="text-sm font-medium text-blue-600 hover:underline"
+		<div className="w-full">
+			<Link to="/" className="text-sm font-medium text-primary hover:underline">
+				← Back to Patient List
+			</Link>
+
+			<div className="mt-5 w-full max-w-4xl rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+				<h1 className="text-3xl font-bold tracking-tight text-foreground">
+					Add New Patient
+				</h1>
+
+				<p className="mt-2 text-base text-muted-foreground">
+					Enter patient details to create a new patient profile.
+				</p>
+
+				<form
+					onSubmit={handleSubmit}
+					className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2"
 				>
-					← Back to Patient List
-				</Link>
-
-				<div className="mt-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-					<h1 className="text-3xl font-bold text-gray-900">Add New Patient</h1>
-
-					<p className="mt-2 text-sm text-gray-500">
-						Enter patient details to create a new patient profile.
-					</p>
-
-					<form
-						onSubmit={handleSubmit}
-						className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2"
-					>
-						{error && (
-							<div
-								role="alert"
-								className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:col-span-2"
-							>
-								{error}
-							</div>
-						)}
-
-						{/* First Name */}
-						<div>
-							<label
-								htmlFor="firstName"
-								className="mb-2 block text-sm font-medium text-gray-700"
-							>
-								First Name <span className="text-red-600">*</span>
-							</label>
-
-							<input
-								id="firstName"
-								type="text"
-								required
-								value={firstName}
-								onChange={(event) => setFirstName(event.target.value)}
-								placeholder="Enter first name"
-								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
-							/>
+					{error && (
+						<div
+							role="alert"
+							className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive sm:col-span-2"
+						>
+							{error}
 						</div>
+					)}
 
-						{/* Last Name */}
-						<div>
-							<label
-								htmlFor="lastName"
-								className="mb-2 block text-sm font-medium text-gray-700"
-							>
-								Last Name <span className="text-red-600">*</span>
-							</label>
+					{/* First Name */}
+					<div>
+						<label
+							htmlFor="firstName"
+							className="mb-2 block text-base font-semibold text-foreground"
+						>
+							First Name <span className="text-destructive">*</span>
+						</label>
 
-							<input
-								id="lastName"
-								type="text"
-								required
-								value={lastName}
-								onChange={(event) => setLastName(event.target.value)}
-								placeholder="Enter last name"
-								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
-							/>
-						</div>
-
-						{/* Age */}
-						<div>
-							<label
-								htmlFor="age"
-								className="mb-2 block text-sm font-medium text-gray-700"
-							>
-								Age (years) <span className="text-red-600">*</span>
-							</label>
-
-							<input
-								id="age"
-								type="number"
-								min="1"
-								max="120"
-								step="1"
-								required
-								value={age}
-								onChange={(event) => setAge(event.target.value)}
-								placeholder="Enter age"
-								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
-							/>
-						</div>
-
-						{/* Weight */}
-						<div>
-							<label
-								htmlFor="weight"
-								className="mb-2 block text-sm font-medium text-gray-700"
-							>
-								Weight (kg) <span className="text-red-600">*</span>
-							</label>
-
-							<input
-								id="weight"
-								type="number"
-								min="0.1"
-								step="0.1"
-								required
-								value={weight}
-								onChange={(event) => setWeight(event.target.value)}
-								placeholder="Enter weight in kg"
-								className="h-12 w-full rounded-lg border border-gray-300 px-4 text-sm focus:border-blue-500 focus:outline-none"
-							/>
-						</div>
-
-						{/* Medical Conditions */}
-						<MultiSelectDropdown
-							label="Medical Conditions"
-							options={MEDICAL_CONDITIONS}
-							selectedValues={conditions}
-							onChange={setConditions}
-							placeholder="Select medical conditions"
+						<input
+							id="firstName"
+							type="text"
+							required
+							value={firstName}
+							onChange={(event) => setFirstName(event.target.value)}
+							placeholder="Enter first name"
+							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 						/>
+					</div>
 
-						{/* Allergies */}
-						<MultiSelectDropdown
-							label="Allergies"
-							options={ALLERGIES}
-							selectedValues={allergies}
-							onChange={setAllergies}
-							placeholder="Select allergies"
+					{/* Last Name */}
+					<div>
+						<label
+							htmlFor="lastName"
+							className="mb-2 block text-base font-semibold text-foreground"
+						>
+							Last Name <span className="text-destructive">*</span>
+						</label>
+
+						<input
+							id="lastName"
+							type="text"
+							required
+							value={lastName}
+							onChange={(event) => setLastName(event.target.value)}
+							placeholder="Enter last name"
+							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 						/>
+					</div>
 
-						{/* Form Actions */}
-						<div className="flex justify-end gap-4 border-t border-gray-200 pt-5 sm:col-span-2">
-							<Link
-								to="/"
-								className="rounded-lg border border-gray-300 px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
-							>
-								Cancel
-							</Link>
+					{/* Age */}
+					<div>
+						<label
+							htmlFor="age"
+							className="mb-2 block text-base font-semibold text-foreground"
+						>
+							Age (years) <span className="text-destructive">*</span>
+						</label>
 
-							<button
-								type="submit"
-								className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-semibold text-white hover:bg-gray-700"
-							>
-								Save Patient
-							</button>
-						</div>
-					</form>
-				</div>
+						<input
+							id="age"
+							type="number"
+							min="1"
+							max="120"
+							step="1"
+							required
+							value={age}
+							onChange={(event) => setAge(event.target.value)}
+							placeholder="Enter age"
+							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+						/>
+					</div>
+
+					{/* Weight */}
+					<div>
+						<label
+							htmlFor="weight"
+							className="mb-2 block text-base font-semibold text-foreground"
+						>
+							Weight (kg) <span className="text-destructive">*</span>
+						</label>
+
+						<input
+							id="weight"
+							type="number"
+							min="0.1"
+							step="0.1"
+							required
+							value={weight}
+							onChange={(event) => setWeight(event.target.value)}
+							placeholder="Enter weight in kg"
+							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+						/>
+					</div>
+
+					{/* Medical Conditions */}
+					<MultiSelectDropdown
+						label="Medical Conditions"
+						options={MEDICAL_CONDITIONS}
+						selectedValues={conditions}
+						onChange={setConditions}
+						placeholder="Select medical conditions"
+					/>
+
+					{/* Allergies */}
+					<MultiSelectDropdown
+						label="Allergies"
+						options={ALLERGIES}
+						selectedValues={allergies}
+						onChange={setAllergies}
+						placeholder="Select allergies"
+					/>
+
+					{/* Form Actions */}
+					<div className="flex justify-end gap-3 border-t border-border pt-5 sm:col-span-2">
+						<Link
+							to="/"
+							className="rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+						>
+							Cancel
+						</Link>
+
+						<button
+							type="submit"
+							className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							Save Patient
+						</button>
+					</div>
+				</form>
 			</div>
 		</div>
 	);

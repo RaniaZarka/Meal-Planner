@@ -33,24 +33,24 @@ function HomePage() {
 	}
 
 	return (
-		<div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+		<div className="space-y-8">
 			{/* Home page header */}
-			<div className="mb-6">
-				<h1 className="text-3xl font-bold text-gray-900">
+			<div>
+				<h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
 					Clinical Meal Planner
 				</h1>
 
-				<p className="mt-2 text-gray-500">
+				<p className="mt-3 text-base text-muted-foreground">
 					Welcome! Manage your patients and their meal plans.
 				</p>
 			</div>
 
 			{/* Patient list header */}
-			<div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<div>
-					<h2 className="text-2xl font-semibold text-gray-900">Patient List</h2>
+					<h2 className="text-3xl font-bold text-foreground">Patient List</h2>
 
-					<p className="mt-1 text-sm text-gray-500">
+					<p className="mt-1 text-base text-muted-foreground">
 						View and manage your patient profiles.
 					</p>
 				</div>
@@ -58,15 +58,15 @@ function HomePage() {
 				<div className="flex flex-col items-start gap-2 sm:items-end">
 					<Link
 						to="/patients/new"
-						className="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700"
+						className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<Plus size={18} />
 						New Patient
 					</Link>
 
-					<p className="text-xs text-gray-500">
+					<p className="text-xs text-muted-foreground">
 						Total Patients:{" "}
-						<span className="font-semibold text-gray-700">
+						<span className="font-semibold text-foreground">
 							{patients.length}
 						</span>
 					</p>
@@ -74,10 +74,10 @@ function HomePage() {
 			</div>
 
 			{/* Patient search */}
-			<div className="mb-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+			<div className="rounded-xl border border-border bg-card p-4 shadow-sm">
 				<label
 					htmlFor="patient-search"
-					className="mb-2 block text-sm font-medium text-gray-700"
+					className="mb-2 block text-base font-semibold text-foreground"
 				>
 					Search Patient
 				</label>
@@ -85,7 +85,7 @@ function HomePage() {
 				<div className="relative">
 					<Search
 						size={18}
-						className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+						className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
 					/>
 
 					<input
@@ -94,22 +94,22 @@ function HomePage() {
 						value={searchTerm}
 						onChange={(e) => setSearchTerm(e.target.value)}
 						placeholder="Search patients by name or ID..."
-						className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+						className="w-full rounded-lg border border-input bg-background py-3 pl-10 pr-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 					/>
 				</div>
 			</div>
 			{/* Patient cards */}
 			{filteredPatients.length === 0 ? (
-				<div className="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center">
-					<Users className="mx-auto text-gray-400" size={32} />
+				<div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
+					<Users className="mx-auto text-muted-foreground" size={32} />
 
-					<h3 className="mt-4 text-lg font-semibold text-gray-900">
+					<h3 className="mt-4 text-lg font-semibold text-foreground">
 						{patients.length === 0
 							? "No patients found"
 							: "No matching patients"}
 					</h3>
 
-					<p className="mt-2 text-sm text-gray-500">
+					<p className="mt-2 text-base text-muted-foreground">
 						{patients.length === 0
 							? "Create your first patient to get started."
 							: "Try searching with a different name or patient ID."}
@@ -118,7 +118,7 @@ function HomePage() {
 					{patients.length === 0 && (
 						<Link
 							to="/patients/new"
-							className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gray-900 px-5 py-3 text-sm font-semibold text-white hover:bg-gray-700"
+							className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
 						>
 							<Plus size={18} />
 							Add Patient
@@ -130,37 +130,47 @@ function HomePage() {
 					{filteredPatients.map((patient) => (
 						<div
 							key={patient.id}
-							className="grid grid-cols-1 items-center gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm sm:grid-cols-[minmax(0,1.2fr)_minmax(90px,0.6fr)_minmax(90px,0.6fr)_minmax(0,2fr)_minmax(0,1fr)_40px] sm:gap-4"
+							className="grid grid-cols-1 items-center gap-3 rounded-xl border border-border bg-card px-5 py-4 shadow-sm transition-shadow hover:shadow-md sm:grid-cols-[minmax(0,1.2fr)_minmax(90px,0.6fr)_minmax(90px,0.6fr)_minmax(0,2fr)_minmax(0,1fr)_40px] sm:gap-4"
 						>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-gray-500">Patient</p>
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Patient
+								</p>
 								<Link
 									to="/patients/$patientId"
 									params={{ patientId: patient.id }}
-									className="break-words text-sm font-semibold text-blue-600 hover:underline"
+									className="break-words text-sm font-semibold text-primary hover:underline"
 								>
 									{getPatientFullName(patient)}
 								</Link>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-gray-500">Age</p>
-								<p className="text-sm text-gray-900">
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Age
+								</p>
+								<p className="text-sm text-foreground">
 									{patient.age !== undefined ? `${patient.age} years` : "—"}
 								</p>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-gray-500">Weight</p>
-								<p className="text-sm text-gray-900">{patient.weight} kg</p>
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Weight
+								</p>
+								<p className="text-sm text-foreground">{patient.weight} kg</p>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-gray-500">Medical Conditions</p>
-								<p className="break-words text-sm text-gray-900">
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Medical Conditions
+								</p>
+								<p className="break-words text-sm text-foreground">
 									{patient.conditions.join(", ") || "None"}
 								</p>
 							</div>
 							<div className="min-w-0">
-								<p className="mb-1 text-xs text-gray-500">Allergies</p>
-								<p className="break-words text-sm text-gray-900">
+								<p className="mb-1 text-base font-semibold text-muted-foreground">
+									Allergies
+								</p>
+								<p className="break-words text-sm text-foreground">
 									{patient.allergies.join(", ") || "None"}
 								</p>
 							</div>
@@ -169,7 +179,7 @@ function HomePage() {
 								onClick={() =>
 									handleDelete(patient.id, getPatientFullName(patient))
 								}
-								className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600"
+								className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								aria-label={`Delete ${getPatientFullName(patient)}`}
 								title={`Delete ${getPatientFullName(patient)}`}
 							>

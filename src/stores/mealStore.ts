@@ -14,8 +14,6 @@ type MealKey = string;
 const toMealKey = (patientId: string, mealId: string): MealKey =>
 	`${patientId}:${mealId}`;
 
-// A stable reference for "no foods yet", so selectors reading getFoods()
-// don't see a new array identity on every call and loop forever.
 const EMPTY_FOODS: MealFoodEntry[] = [];
 
 type MealStore = {
@@ -39,19 +37,36 @@ export const useMealStore = create<MealStore>()(
 			addFood: (patientId, mealId, food) => {
 				const key = toMealKey(patientId, mealId);
 
-				const entry: MealFoodEntry = {
-					id: crypto.randomUUID(),
-					fdcId: food.fdcId,
-					description: food.description,
-					portions: 1,
-				};
+				set((state) => {
+					const foods = state.foodsByMeal[key] ?? [];
 
-				set((state) => ({
-					foodsByMeal: {
-						...state.foodsByMeal,
-						[key]: [...(state.foodsByMeal[key] ?? []), entry],
-					},
-				}));
+					if (foods.some((entry) => entry.fdcId === food.fdcId)) {
+						return {
+							foodsByMeal: {
+								...state.foodsByMeal,
+								[key]: foods.map((entry) =>
+									entry.fdcId === food.fdcId
+										? { ...entry, portions: entry.portions + 1 }
+										: entry,
+								),
+							},
+						};
+					}
+
+					const entry: MealFoodEntry = {
+						id: crypto.randomUUID(),
+						fdcId: food.fdcId,
+						description: food.description,
+						portions: 1,
+					};
+
+					return {
+						foodsByMeal: {
+							...state.foodsByMeal,
+							[key]: [...foods, entry],
+						},
+					};
+				});
 			},
 
 			removeFood: (patientId, mealId, entryId) => {

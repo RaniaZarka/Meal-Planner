@@ -9,33 +9,47 @@ import { usePatientStore } from "@/stores/patientStore";
 interface DayLimitsPanelProps {
 	patientId: string;
 }
-
+const NUTRIENTS = [
+	{ key: "energy", label: "Calories", id: 2047, unit: "kcal" },
+	{ key: "protein", label: "Protein", id: 1003, unit: "g" },
+	{ key: "carbs", label: "Carbohydrates", id: 1005, unit: "g" },
+	{ key: "fat", label: "Total fat", id: 1004, unit: "g" },
+	{ key: "saturatedFat", label: "Saturated fat", id: 1258, unit: "g" },
+	{ key: "fiber", label: "Fibre", id: 1079, unit: "g" },
+	{ key: "sugar", label: "Sugar", id: 2000, unit: "g" },
+	{ key: "sodium", label: "Sodium", id: 1093, unit: "mg" },
+	{ key: "potassium", label: "Potassium", id: 1092, unit: "mg" },
+	{ key: "phosphorus", label: "Phosphorus", id: 1091, unit: "mg" },
+	{ key: "calcium", label: "Calcium", id: 1087, unit: "mg" },
+	{ key: "magnesium", label: "Magnesium", id: 1090, unit: "mg" },
+] as const;
+type NutrientKey = (typeof NUTRIENTS)[number]["key"];
+type NutrientTotals = Record<NutrientKey, number>;
+const EMPTY_TOTALS = Object.fromEntries(
+	NUTRIENTS.map((nutrient) => [nutrient.key, 0]),
+) as NutrientTotals;
 export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 	const patient = usePatientStore((state) =>
 		state.patients.find((item) => item.id === patientId),
 	);
-
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
-
-	const [nutrientTotals, setNutrientTotals] = useState({
-		potassium: 0,
-		phosphorus: 0,
-		protein: 0,
-	});
-
+	const [nutrientTotals, setNutrientTotals] =
+		useState<NutrientTotals>(EMPTY_TOTALS);
 	const [loading, setLoading] = useState(false);
-	const [hasMissingData, setHasMissingData] = useState(false);
-
+	const [missingNutrients, setMissingNutrients] = useState<
+		Record<NutrientKey, boolean>
+	>(
+		Object.fromEntries(
+			NUTRIENTS.map((nutrient) => [nutrient.key, false]),
+		) as Record<NutrientKey, boolean>,
+	);
 	const allFoods = useMemo(() => {
 		const breakfast = foodsByMeal[`${patientId}:breakfast`] ?? [];
 		const lunch = foodsByMeal[`${patientId}:lunch`] ?? [];
 		const dinner = foodsByMeal[`${patientId}:dinner`] ?? [];
-
 		return [...breakfast, ...lunch, ...dinner];
 	}, [foodsByMeal, patientId]);
-
 	const [lastChange, setLastChange] = useState("No recent food changes.");
-
 	const previousFoods = useRef(
 		allFoods.map((food) => ({
 			id: food.id,
@@ -43,33 +57,23 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 			portions: food.portions ?? 1,
 		})),
 	);
-	/*
-	const foodKey = allFoods
-		.map((food) => `${food.id}:${food.portions ?? 1}`)
-		.join("|");
-        */
 	useEffect(() => {
 		const currentFoods = allFoods.map((food) => ({
 			id: food.id,
 			description: food.description,
 			portions: food.portions ?? 1,
 		}));
-
 		const previous = previousFoods.current;
-
 		const added = currentFoods.find(
 			(food) => !previous.some((old) => old.id === food.id),
 		);
-
 		const removed = previous.find(
 			(food) => !currentFoods.some((current) => current.id === food.id),
 		);
-
 		const changed = currentFoods.find((food) => {
 			const old = previous.find((item) => item.id === food.id);
 			return old && old.portions !== food.portions;
 		});
-
 		if (added) {
 			setLastChange(
 				`${added.description} added (${added.portions} portion(s)).`,
@@ -78,159 +82,165 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 			setLastChange(`${removed.description} removed.`);
 		} else if (changed) {
 			const old = previous.find((item) => item.id === changed.id);
-
 			setLastChange(
 				`${changed.description}: portions changed from ${old?.portions} to ${changed.portions}.`,
 			);
 		}
-
 		previousFoods.current = currentFoods;
 	}, [allFoods]);
 	useEffect(() => {
 		let cancelled = false;
-
 		async function calculateTotals() {
 			setLoading(true);
-
 			try {
 				const details = await Promise.all(
 					allFoods.map((food) => getFoodDetails(food.fdcId)),
 				);
 				if (cancelled) return;
-
-				const totals = {
-					potassium: 0,
-					phosphorus: 0,
-					protein: 0,
-				};
-
-				let missing = false;
-
+				const totals = { ...EMPTY_TOTALS };
+				const missingByNutrient = Object.fromEntries(
+					NUTRIENTS.map((nutrient) => [nutrient.key, false]),
+				) as Record<NutrientKey, boolean>;
 				details.forEach((food, index) => {
 					const portions = allFoods[index].portions ?? 1;
-
 					const nutrients = food.foodNutrients ?? [];
-
-					const getNutrient = (id: number) =>
-						nutrients.find((item) => item.nutrient?.id === id)?.amount;
-
-					const potassium = getNutrient(1092);
-					const phosphorus = getNutrient(1091);
-					const protein = getNutrient(1003);
-
-					if (
-						potassium === undefined ||
-						phosphorus === undefined ||
-						protein === undefined
-					) {
-						missing = true;
+					console.log(
+						"USDA nutrients:",
+						food.description,
+						nutrients.map((item) => ({
+							id: item.nutrient?.id,
+							name: item.nutrient?.name,
+							amount: item.amount,
+							unit: item.nutrient?.unitName,
+						})),
+					);
+					for (const nutrient of NUTRIENTS) {
+						const amount = nutrients.find(
+							(item) => item.nutrient?.id === nutrient.id,
+						)?.amount;
+						if (amount === undefined) {
+							missingByNutrient[nutrient.key] = true;
+						} else {
+							totals[nutrient.key] += amount * portions;
+						}
 					}
-
-					totals.potassium += (potassium ?? 0) * portions;
-					totals.phosphorus += (phosphorus ?? 0) * portions;
-					totals.protein += (protein ?? 0) * portions;
 				});
-
 				setNutrientTotals(totals);
-				setHasMissingData(missing);
+				setMissingNutrients(missingByNutrient);
 			} catch (error) {
 				console.error("Could not calculate nutrient totals:", error);
-				if (!cancelled) setHasMissingData(true);
+				if (!cancelled) {
+					setMissingNutrients(
+						Object.fromEntries(
+							NUTRIENTS.map((nutrient) => [nutrient.key, true]),
+						) as Record<NutrientKey, boolean>,
+					);
+				}
 			} finally {
-				if (!cancelled) setLoading(false);
+				if (!cancelled) {
+					setLoading(false);
+				}
 			}
 		}
-
 		calculateTotals();
-
 		return () => {
 			cancelled = true;
 		};
 	}, [allFoods]);
-
 	if (!patient) {
 		return <p>Patient not found.</p>;
 	}
-
 	const patientLimits = getPatientLimits(patient);
-
-	const nutrients = [
-		{
-			key: "potassium" as const,
-			label: "Potassium",
-		},
-		{
-			key: "phosphorus" as const,
-			label: "Phosphorus",
-		},
-		{
-			key: "protein" as const,
-			label: "Protein",
-		},
-	];
-
 	return (
 		<div className="space-y-5 rounded-lg border bg-card p-4">
-			<h2 className="text-lg font-semibold">Day limits</h2>
-
+			{" "}
+			<h2 className="text-lg font-semibold">Day limits</h2>{" "}
 			{loading && (
 				<p className="text-sm text-muted-foreground">
-					Updating nutrient totals...
+					{" "}
+					Updating nutrient totals...{" "}
 				</p>
-			)}
+			)}{" "}
+			{NUTRIENTS.map((nutrient) => {
+				const limit = findLimit(
+					patientLimits.limits,
+					nutrient.key as Parameters<typeof findLimit>[1],
+					"day",
+				);
 
-			{nutrients.map(({ key, label }) => {
-				const limit = findLimit(patientLimits.limits, key, "day");
+				const total = nutrientTotals[nutrient.key];
+				const isMissing = missingNutrients[nutrient.key];
+				const hasLimit = Boolean(limit?.max || limit?.min);
 
-				if (!limit?.max) return null;
+				const percentage = isMissing
+					? null
+					: limit?.max
+						? (total / limit.max) * 100
+						: limit?.min
+							? (total / limit.min) * 100
+							: null;
 
-				const total = nutrientTotals[key];
-				const percentage = (total / limit.max) * 100;
-
-				const status = hasMissingData
+				const status = isMissing
 					? "incomplete"
-					: percentage < 80
-						? "safe"
-						: percentage <= 100
-							? "close"
-							: "broken";
+					: percentage === null
+						? "not-tracked"
+						: percentage < 80
+							? "safe"
+							: percentage <= 100
+								? "close"
+								: "broken";
 
 				return (
-					<div key={key} className="space-y-2">
+					<div key={nutrient.key} className="space-y-2">
 						<div className="flex items-center justify-between gap-2">
-							<h3 className="font-medium">{label}</h3>
+							<h3 className="font-medium">{nutrient.label}</h3>
 
-							<LimitStatusBadge
-								status={status}
-								percentage={hasMissingData ? null : percentage}
-							/>
+							{hasLimit && (
+								<LimitStatusBadge status={status} percentage={percentage} />
+							)}
 						</div>
 
 						<p className="text-sm">
-							{total.toFixed(1)} {limit.unit} of {limit.max} {limit.unit} max
+							{isMissing ? (
+								<span className="text-muted-foreground">Data unavailable</span>
+							) : (
+								<>
+									{total.toFixed(1)} {nutrient.unit}
+									{limit?.max
+										? ` / ${limit.max} ${limit.unit} max`
+										: limit?.min
+											? ` / ${limit.min} ${limit.unit} min`
+											: " consumed"}
+								</>
+							)}
 						</p>
 
-						<LimitProgressBar
-							percentage={hasMissingData ? null : percentage}
-							status={status}
-							label={`${label} daily limit`}
-						/>
+						{hasLimit && (
+							<LimitProgressBar
+								percentage={percentage}
+								status={status}
+								label={`${nutrient.label} daily limit`}
+							/>
+						)}
 
-						<p className="text-xs text-muted-foreground">
-							Limit set by: {limit.maxSetBy ?? "Dietary constraints"}
-						</p>
+						{hasLimit && (
+							<p className="text-xs text-muted-foreground">
+								Limit set by:{" "}
+								{limit?.maxSetBy ?? limit?.minSetBy ?? "Dietary constraints"}
+							</p>
+						)}
 					</div>
 				);
 			})}
-
 			<div className="space-y-1 border-t pt-3">
-				<h3 className="font-medium">Fluid</h3>
-				<LimitStatusBadge status="not-tracked" />
+				{" "}
+				<h3 className="font-medium">Fluid</h3>{" "}
+				<LimitStatusBadge status="not-tracked" />{" "}
 			</div>
-
 			<div className="rounded-lg bg-muted p-3">
+				{" "}
 				<h3 className="text-sm font-semibold">Last change</h3>
-				<p className="mt-1 text-sm text-muted-foreground">{lastChange}</p>
+				<p className="mt-1 text-sm text-muted-foreground"> {lastChange} </p>
 			</div>
 		</div>
 	);

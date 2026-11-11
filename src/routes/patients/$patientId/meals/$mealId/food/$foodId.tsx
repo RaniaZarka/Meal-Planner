@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
+import { getNutrientAmount } from "@/lib/dayReview";
 import { NUTRIENT_IDS } from "@/lib/nutrientIds";
 import { getPatientLimits, type Nutrient } from "@/lib/patientLimits";
 import { useMealStore } from "@/stores/mealStore";
@@ -34,16 +35,29 @@ function FoodCheckPage() {
 	});
 
 	if (!patient) {
-		return <p>Patient not found.</p>;
+		return (
+			<div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-sm">
+				Patient not found.
+			</div>
+		);
 	}
 
 	if (foodQuery.isLoading) {
-		return <p className="text-muted-foreground">Loading food details…</p>;
+		return (
+			<div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-sm">
+				Loading food details…
+			</div>
+		);
 	}
 
 	if (foodQuery.isError || !foodQuery.data) {
 		return (
-			<p className="text-destructive">Couldn't load this food. Try again.</p>
+			<div
+				role="alert"
+				className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive"
+			>
+				Couldn't load this food. Try again.
+			</div>
 		);
 	}
 
@@ -56,9 +70,7 @@ function FoodCheckPage() {
 	).filter((nutrient): nutrient is Nutrient => NUTRIENT_IDS[nutrient] > 0);
 
 	const nutrientRows = trackedNutrients.map((nutrient) => {
-		const amount = food.foodNutrients?.find(
-			(item) => item.nutrient?.id === NUTRIENT_IDS[nutrient],
-		)?.amount;
+		const amount = getNutrientAmount(food, nutrient);
 
 		return {
 			nutrient,
@@ -75,29 +87,45 @@ function FoodCheckPage() {
 	};
 
 	return (
-		<div>
-			<h1 className="text-3xl font-bold">Food Check</h1>
+		<div className="w-full">
+			<Link
+				to="/patients/$patientId/meals/$mealId"
+				params={{ patientId, mealId }}
+				className="text-sm font-medium text-primary hover:underline"
+			>
+				← Back to meal
+			</Link>
+			<div className="mt-5">
+				<p className="text-sm font-medium text-muted-foreground">
+					Food details
+				</p>
+				<h1 className="mt-1 text-3xl font-bold tracking-tight text-foreground">
+					Food Check
+				</h1>
+			</div>
 			<p className="mt-2 text-muted-foreground">
 				{food.description} — nutrients for {portions * 100} g ({portions}{" "}
 				portion{portions === 1 ? "" : "s"})
 			</p>
 
 			<div className="mt-6 flex flex-col gap-4">
-				<ul className="flex flex-col gap-2 rounded-lg border p-4">
+				<ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
 					{nutrientRows.map(({ nutrient, amount }) => (
 						<li
 							key={nutrient}
-							className="flex items-center justify-between gap-2 text-sm"
+							className="flex items-center justify-between gap-2 py-3 text-sm"
 						>
-							<span className="capitalize">{nutrient}</span>
+							<span className="font-medium capitalize text-foreground">
+								{nutrient}
+							</span>
 							<span className="text-muted-foreground">
-								{amount === null ? "Not available" : amount.toFixed(0)}
+								{amount === null ? "No data" : amount.toFixed(0)}
 							</span>
 						</li>
 					))}
 				</ul>
 
-				<div className="flex gap-3">
+				<div className="flex flex-wrap gap-3">
 					{!existingEntry && (
 						<Button onClick={handleAddToMeal}>Add to meal</Button>
 					)}
@@ -105,7 +133,7 @@ function FoodCheckPage() {
 					<Link
 						to="/patients/$patientId/meals/$mealId"
 						params={{ patientId, mealId }}
-						className="inline-flex items-center rounded-lg border px-5 py-2 text-sm"
+						className="inline-flex items-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
 					>
 						{existingEntry ? "Back" : "Cancel"}
 					</Link>
