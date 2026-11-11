@@ -14,8 +14,6 @@ type MealKey = string;
 const toMealKey = (patientId: string, mealId: string): MealKey =>
 	`${patientId}:${mealId}`;
 
-// A stable reference for "no foods yet", so selectors reading getFoods()
-// don't see a new array identity on every call and loop forever.
 const EMPTY_FOODS: MealFoodEntry[] = [];
 
 type MealStore = {
@@ -42,8 +40,6 @@ export const useMealStore = create<MealStore>()(
 				set((state) => {
 					const foods = state.foodsByMeal[key] ?? [];
 
-					// Adding a food that is already in the meal adds one more
-					// portion instead of a second row with the same food.
 					if (foods.some((entry) => entry.fdcId === food.fdcId)) {
 						return {
 							foodsByMeal: {
