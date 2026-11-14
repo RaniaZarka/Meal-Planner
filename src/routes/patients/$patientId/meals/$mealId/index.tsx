@@ -406,8 +406,24 @@ function MealBuilderPage() {
 																>
 																	{entry.description}
 																</Link>
+																{entry.acceptedWarnings &&
+																	entry.acceptedWarnings.length > 0 && (
+																		<div>
+																			<span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+																				Accepted
+																			</span>
+																			<ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+																				{entry.acceptedWarnings.map(
+																					(warning) => (
+																						<li key={warning}>{warning}</li>
+																					),
+																				)}
+																			</ul>
+																		</div>
+																	)}
 
 																{/* Portion Controls */}
+
 																<div className="flex items-center gap-1.5">
 																	{/* Decrease */}
 																	<Button
