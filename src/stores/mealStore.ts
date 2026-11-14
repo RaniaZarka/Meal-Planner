@@ -7,6 +7,7 @@ export type MealFoodEntry = {
 	fdcId: number;
 	description: string;
 	portions: number;
+	acceptedWarnings?: string[];
 };
 
 type MealKey = string;
@@ -15,17 +16,25 @@ const toMealKey = (patientId: string, mealId: string): MealKey =>
 	`${patientId}:${mealId}`;
 
 const EMPTY_FOODS: MealFoodEntry[] = [];
-
 type MealStore = {
 	foodsByMeal: Record<MealKey, MealFoodEntry[]>;
-	addFood: (patientId: string, mealId: string, food: Food) => void;
+
+	addFood: (
+		patientId: string,
+		mealId: string,
+		food: Food,
+		acceptedWarnings?: string[],
+	) => void;
+
 	removeFood: (patientId: string, mealId: string, entryId: string) => void;
+
 	updatePortions: (
 		patientId: string,
 		mealId: string,
 		entryId: string,
 		portions: number,
 	) => void;
+
 	getFoods: (patientId: string, mealId: string) => MealFoodEntry[];
 };
 
@@ -34,7 +43,7 @@ export const useMealStore = create<MealStore>()(
 		(set, get) => ({
 			foodsByMeal: {},
 
-			addFood: (patientId, mealId, food) => {
+			addFood: (patientId, mealId, food, acceptedWarnings = []) => {
 				const key = toMealKey(patientId, mealId);
 
 				set((state) => {
@@ -46,7 +55,16 @@ export const useMealStore = create<MealStore>()(
 								...state.foodsByMeal,
 								[key]: foods.map((entry) =>
 									entry.fdcId === food.fdcId
-										? { ...entry, portions: entry.portions + 1 }
+										? {
+												...entry,
+												portions: entry.portions + 1,
+												acceptedWarnings: [
+													...new Set([
+														...(entry.acceptedWarnings ?? []),
+														...acceptedWarnings,
+													]),
+												],
+											}
 										: entry,
 								),
 							},
@@ -58,6 +76,7 @@ export const useMealStore = create<MealStore>()(
 						fdcId: food.fdcId,
 						description: food.description,
 						portions: 1,
+						acceptedWarnings,
 					};
 
 					return {
@@ -68,7 +87,6 @@ export const useMealStore = create<MealStore>()(
 					};
 				});
 			},
-
 			removeFood: (patientId, mealId, entryId) => {
 				const key = toMealKey(patientId, mealId);
 
