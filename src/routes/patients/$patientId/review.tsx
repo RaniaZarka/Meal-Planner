@@ -123,7 +123,6 @@ function DayReviewPage() {
 			>
 				← Back to patient day
 			</Link>
-
 			<div>
 				<h1 className="text-3xl font-bold tracking-tight text-foreground">
 					Day review
@@ -132,86 +131,126 @@ function DayReviewPage() {
 					{getPatientFullName(patient)} · where every limit ended up today
 				</p>
 			</div>
-
 			{foodDetails.isLoading && (
 				<p className="mt-6 text-sm text-muted-foreground">
 					Loading food data...
 				</p>
 			)}
-
 			{foodDetails.hasError && (
 				<p className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
 					Some food data could not be loaded. Try reloading the page.
 				</p>
 			)}
-
 			{unrecognisedConditions.length > 0 && (
 				<p className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
 					No limits found for: {unrecognisedConditions.join(", ")}. Check these
 					conditions on the patient page.
 				</p>
 			)}
-
 			{fdcIds.length === 0 && (
 				<p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
 					No foods have been added to any meal yet.
 				</p>
 			)}
-
 			{/* Limits table */}
 			<div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-				<table className="w-full text-left text-sm">
-					<thead className="border-b border-border bg-muted/70 text-muted-foreground">
-						<tr>
-							<th className="px-4 py-3 font-semibold">Limit</th>
-							<th className="px-4 py-3 font-semibold">Total</th>
-							<th className="px-4 py-3 font-semibold">Allowed</th>
-							<th className="px-4 py-3 font-semibold">Status</th>
-						</tr>
-					</thead>
-					<tbody>
-						{rows.map((row) => (
-							<tr
-								key={row.key}
-								className="border-b border-border/70 last:border-b-0 hover:bg-muted/30"
-							>
-								<td className="px-4 py-3">
-									<p className="font-medium">{row.label}</p>
+				<table className="w-full text-left text-sm"></table>
+				<thead className="border-b border-border bg-muted/70 text-muted-foreground">
+					<tr>
+						<th className="px-4 py-3 font-semibold">Limit</th>
+						<th className="px-4 py-3 font-semibold">Total</th>
+						<th className="px-4 py-3 font-semibold">Allowed</th>
+						<th className="px-4 py-3 font-semibold">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((row) => (
+						<tr
+							key={row.key}
+							className="border-b border-border/70 last:border-b-0 hover:bg-muted/30"
+						>
+							<td className="px-4 py-3">
+								<p className="font-medium">{row.label}</p>
+								<p className="text-xs text-muted-foreground">
+									{row.scope === "meal" ? "Per meal" : "Per day"}
+									{" · "}
+									{row.limit.maxSetBy ?? row.limit.minSetBy}
+								</p>
+							</td>
+							<td className="px-4 py-3">
+								{row.total === null
+									? "—"
+									: `${formatAmount(row.total)} ${row.limit.unit}`}
+								{row.missingFoods.length > 0 && (
 									<p className="text-xs text-muted-foreground">
-										{row.scope === "meal" ? "Per meal" : "Per day"}
-										{" · "}
-										{row.limit.maxSetBy ?? row.limit.minSetBy}
+										No value for {[...new Set(row.missingFoods)].join(", ")}
 									</p>
-								</td>
-								<td className="px-4 py-3">
-									{row.total === null
-										? "—"
-										: `${formatAmount(row.total)} ${row.limit.unit}`}
-									{row.missingFoods.length > 0 && (
-										<p className="text-xs text-muted-foreground">
-											No value for {[...new Set(row.missingFoods)].join(", ")}
-										</p>
-									)}
-									{row.isBelowMinimum && (
-										<p className="text-xs text-muted-foreground">
-											Below the minimum
-										</p>
-									)}
-								</td>
-								<td className="px-4 py-3">{formatLimit(row)}</td>
-								<td className="px-4 py-3">
-									<LimitStatusBadge
-										status={row.status}
-										percentage={row.percentage}
-									/>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
+								)}
+								{row.isBelowMinimum && (
+									<p className="text-xs text-muted-foreground">
+										Below the minimum
+									</p>
+								)}
+							</td>
+							<td className="px-4 py-3">{formatLimit(row)}</td>
+							<td className="px-4 py-3">
+								<LimitStatusBadge
+									status={row.status}
+									percentage={row.percentage}
+								/>
+							</td>
+						</tr>
+					))}
+				</tbody>
 			</div>
+			{rows.some(
+				(row) =>
+					row.isBelowMinimum ||
+					row.missingFoods.length > 0 ||
+					(row.total !== null &&
+						row.limit.max !== undefined &&
+						row.total > row.limit.max),
+			) && (
+				<section className="mt-4 rounded-xl border border-border bg-card p-4">
+					<h2 className="font-semibold">Needs attention</h2>
 
-			{/* Sign off */}
+					<ul className="mt-2 list-disc pl-5 text-sm">
+						{rows.map((row) => {
+							const { total, limit } = row;
+
+							if (row.missingFoods.length > 0) {
+								const foods = [...new Set(row.missingFoods)].join(", ");
+
+								return (
+									<li key={row.key}>
+										{row.label}: No value for {foods}.
+									</li>
+								);
+							}
+
+							if (
+								total !== null &&
+								limit.max !== undefined &&
+								total > limit.max
+							) {
+								return (
+									<li key={row.key}>
+										{row.label}: {formatAmount(total - limit.max)} {limit.unit}{" "}
+										over the limit.
+									</li>
+								);
+							}
+
+							if (row.isBelowMinimum) {
+								return <li key={row.key}>{row.label} is below the minimum.</li>;
+							}
+
+							return null;
+						})}
+					</ul>
+				</section>
+			)}
+			{/* Sign oFfY */}
 			<div>
 				{isSignedOff ? (
 					<div className="rounded-xl border border-border bg-card p-6 shadow-sm">
@@ -238,6 +277,7 @@ function DayReviewPage() {
 					</>
 				)}
 			</div>
+			;
 		</div>
 	);
 }
