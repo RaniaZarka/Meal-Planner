@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { FoodWarnings } from "@/components/FoodWarnings";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
 import { NUTRIENT_IDS } from "@/lib/nutrientIds";
@@ -81,6 +82,12 @@ function FoodCheckPage() {
 				{food.description} — nutrients for {portions * 100} g ({portions}{" "}
 				portion{portions === 1 ? "" : "s"})
 			</p>
+			<FoodWarnings
+				patientId={patientId}
+				mealId={mealId}
+				food={food}
+				isInMeal={!!existingEntry}
+			/>
 
 			<div className="mt-6 flex flex-col gap-4">
 				<ul className="flex flex-col gap-2 rounded-lg border p-4">
