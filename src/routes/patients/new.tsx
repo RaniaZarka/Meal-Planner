@@ -95,7 +95,7 @@ function NewPatientPage() {
 					Add New Patient
 				</h1>
 
-				<p className="mt-2 text-base text-muted-foreground">
+				<p className="mt-2 text-sm text-muted-foreground">
 					Enter patient details to create a new patient profile.
 				</p>
 
@@ -116,7 +116,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="firstName"
-							className="mb-2 block text-base font-semibold text-foreground"
+							className="mb-2 block text-sm font-medium text-foreground"
 						>
 							First Name <span className="text-destructive">*</span>
 						</label>
@@ -136,7 +136,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="lastName"
-							className="mb-2 block text-base font-semibold text-foreground"
+							className="mb-2 block text-sm font-medium text-foreground"
 						>
 							Last Name <span className="text-destructive">*</span>
 						</label>
@@ -156,7 +156,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="age"
-							className="mb-2 block text-base font-semibold text-foreground"
+							className="mb-2 block text-sm font-medium text-foreground"
 						>
 							Age (years) <span className="text-destructive">*</span>
 						</label>
@@ -179,7 +179,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="weight"
-							className="mb-2 block text-base font-semibold text-foreground"
+							className="mb-2 block text-sm font-medium text-foreground"
 						>
 							Weight (kg) <span className="text-destructive">*</span>
 						</label>

@@ -128,7 +128,7 @@ function DayReviewPage() {
 				<h1 className="text-3xl font-bold tracking-tight text-foreground">
 					Day review
 				</h1>
-				<p className="mt-2 text-base text-muted-foreground">
+				<p className="mt-2 text-sm text-muted-foreground">
 					{getPatientFullName(patient)} · where every limit ended up today
 				</p>
 			</div>
@@ -163,10 +163,10 @@ function DayReviewPage() {
 				<table className="w-full text-left text-sm">
 					<thead className="border-b border-border bg-muted/70 text-muted-foreground">
 						<tr>
-							<th className="px-4 py-3 font-semibold">Limit</th>
-							<th className="px-4 py-3 font-semibold">Total</th>
-							<th className="px-4 py-3 font-semibold">Allowed</th>
-							<th className="px-4 py-3 font-semibold">Status</th>
+							<th className="px-4 py-3 font-medium">Limit</th>
+							<th className="px-4 py-3 font-medium">Total</th>
+							<th className="px-4 py-3 font-medium">Allowed</th>
+							<th className="px-4 py-3 font-medium">Status</th>
 						</tr>
 					</thead>
 					<tbody>
