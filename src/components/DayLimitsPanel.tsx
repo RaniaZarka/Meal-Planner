@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { getFoodDetails } from "@/lib/api";
+import { evaluateDayLimit } from "@/lib/limitStatus";
 import { findLimit, getPatientLimits } from "@/lib/patientLimits";
+import { useDayStatusStore } from "@/stores/dayStatusStore";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -33,6 +35,9 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 		state.patients.find((item) => item.id === patientId),
 	);
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
+	const dayFinished = useDayStatusStore(
+		(state) => state.finishedDays[patientId] ?? false,
+	);
 	const [nutrientTotals, setNutrientTotals] =
 		useState<NutrientTotals>(EMPTY_TOTALS);
 	const [loading, setLoading] = useState(false);
@@ -172,23 +177,17 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 				const isMissing = missingNutrients[nutrient.key];
 				const hasLimit = Boolean(limit?.max || limit?.min);
 
-				const percentage = isMissing
-					? null
-					: limit?.max
-						? (total / limit.max) * 100
-						: limit?.min
-							? (total / limit.min) * 100
-							: null;
-
-				const status = isMissing
-					? "incomplete"
-					: percentage === null
-						? "not-tracked"
-						: percentage < 80
-							? "safe"
-							: percentage <= 100
-								? "close"
-								: "broken";
+				const result = hasLimit
+					? evaluateDayLimit({
+							total: isMissing ? null : total,
+							min: limit?.min,
+							max: limit?.max,
+							dayFinished,
+						})
+					: null;
+				const percentage = result?.percentage ?? null;
+				const status = result?.status ?? "not-tracked";
+				const stillNeeded = result?.stillNeeded ?? 0;
 
 				return (
 					<div key={nutrient.key} className="space-y-2">
@@ -206,14 +205,22 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 							) : (
 								<>
 									{total.toFixed(1)} {nutrient.unit}
-									{limit?.max
-										? ` / ${limit.max} ${limit.unit} max`
-										: limit?.min
-											? ` / ${limit.min} ${limit.unit} min`
-											: " consumed"}
+									{limit?.min && limit?.max
+										? ` / ${limit.min}–${limit.max} ${limit.unit}`
+										: limit?.max
+											? ` / ${limit.max} ${limit.unit} max`
+											: limit?.min
+												? ` / ${limit.min} ${limit.unit} min`
+												: " consumed"}
 								</>
 							)}
 						</p>
+
+						{!isMissing && stillNeeded > 0 && (
+							<p className="text-sm font-medium text-sky-800 dark:text-sky-200">
+								{stillNeeded.toFixed(1)} {limit?.unit} still needed
+							</p>
+						)}
 
 						{hasLimit && (
 							<LimitProgressBar

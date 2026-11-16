@@ -12,6 +12,7 @@ import { checkFoodAllergies } from "@/lib/allergyCheck";
 import { searchFoods } from "@/lib/api";
 import { getPatientFullName } from "@/lib/patientName";
 
+import { useDayStatusStore } from "@/stores/dayStatusStore";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -51,6 +52,12 @@ function MealBuilderPage() {
 	const removeFood = useMealStore((state) => state.removeFood);
 	const updatePortions = useMealStore((state) => state.updatePortions);
 	// const getFoods = useMealStore((state) => state.getFoods);
+
+	// Under-minimum limits only count as broken once the day is finished
+	const dayFinished = useDayStatusStore(
+		(state) => state.finishedDays[patientId] ?? false,
+	);
+	const setDayFinished = useDayStatusStore((state) => state.setDayFinished);
 
 	// Subscribe to all meal-store updates
 	const mealState = useMealStore();
@@ -171,14 +178,15 @@ function MealBuilderPage() {
 					{/* Day Status and Finish Button */}
 					<div className="flex items-center gap-3">
 						<span className="whitespace-nowrap rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-							Draft · day not finished
+							{dayFinished ? "Day finished" : "Draft · day not finished"}
 						</span>
 
 						<button
 							type="button"
+							onClick={() => setDayFinished(patientId, !dayFinished)}
 							className="whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
-							Finish day
+							{dayFinished ? "Reopen day" : "Finish day"}
 						</button>
 					</div>
 				</div>
