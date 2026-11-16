@@ -19,7 +19,8 @@ export interface ReviewFoodEntry {
 
 // USDA FoodData Central nutrient ids. Some foods use a different id for the
 // same nutrient, so each nutrient has a list and the first one found wins.
-const NUTRIENT_IDS: Record<Exclude<Nutrient, "fluid">, number[]> = {
+// Fluid uses USDA "Water" (id 1051). It comes in grams, and 1 g of water = 1 ml.
+const NUTRIENT_IDS: Record<Nutrient, number[]> = {
 	carbs: [1005, 1050],
 	fiber: [1079],
 	sodium: [1093],
@@ -28,6 +29,7 @@ const NUTRIENT_IDS: Record<Exclude<Nutrient, "fluid">, number[]> = {
 	phosphorus: [1091],
 	calcium: [1087],
 	energy: [1008, 2047, 2048],
+	fluid: [1051],
 };
 
 export const NUTRIENT_LABELS: Record<Nutrient, string> = {
@@ -47,8 +49,6 @@ export const getNutrientAmount = (
 	food: Food,
 	nutrient: Nutrient,
 ): number | undefined => {
-	if (nutrient === "fluid") return undefined;
-
 	for (const id of NUTRIENT_IDS[nutrient]) {
 		const amount = food.foodNutrients?.find(
 			(item) => item.nutrient?.id === id,
@@ -171,27 +171,10 @@ export const buildReviewRows = (
 	const allEntries = MEALS.flatMap((meal) => foodsByMeal[meal.id] ?? []);
 
 	for (const limit of limits.filter((item) => item.scope === "day")) {
-		const label = NUTRIENT_LABELS[limit.nutrient];
-
-		if (limit.nutrient === "fluid") {
-			rows.push({
-				key: "day-fluid",
-				label,
-				scope: "day",
-				limit,
-				total: null,
-				status: "not-tracked",
-				percentage: null,
-				isBelowMinimum: false,
-				missingFoods: [],
-			});
-			continue;
-		}
-
 		rows.push(
 			buildRow(
 				`day-${limit.nutrient}`,
-				label,
+				NUTRIENT_LABELS[limit.nutrient],
 				limit,
 				sumNutrient(allEntries, detailsById, limit.nutrient),
 			),

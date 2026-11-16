@@ -22,6 +22,8 @@ const NUTRIENTS = [
 	{ key: "phosphorus", label: "Phosphorus", id: 1091, unit: "mg" },
 	{ key: "calcium", label: "Calcium", id: 1087, unit: "mg" },
 	{ key: "magnesium", label: "Magnesium", id: 1090, unit: "mg" },
+	// USDA "Water" is in grams. 1 g of water = 1 ml, so no conversion is needed.
+	{ key: "fluid", label: "Fluid (water)", id: 1051, unit: "ml" },
 ] as const;
 type NutrientKey = (typeof NUTRIENTS)[number]["key"];
 type NutrientTotals = Record<NutrientKey, number>;
@@ -232,11 +234,6 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 					</div>
 				);
 			})}
-			<div className="space-y-1 border-t pt-3">
-				{" "}
-				<h3 className="font-medium">Fluid</h3>{" "}
-				<LimitStatusBadge status="not-tracked" />{" "}
-			</div>
 			<div className="rounded-lg bg-muted p-3">
 				{" "}
 				<h3 className="text-sm font-semibold">Last change</h3>

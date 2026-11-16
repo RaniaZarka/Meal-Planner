@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ClashWarning } from "@/components/ClashWarning";
-import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { findClashes } from "@/lib/clashes";
 import { getPatientLimits } from "@/lib/patientLimits";
@@ -49,6 +48,7 @@ function PatientProfilePage() {
 	const [weight, setWeight] = useState("");
 	const [conditions, setConditions] = useState<string[]>([]);
 	const [allergies, setAllergies] = useState<string[]>([]);
+	const [fluidLimit, setFluidLimit] = useState("");
 	const [error, setError] = useState("");
 
 	useEffect(() => {
@@ -60,6 +60,7 @@ function PatientProfilePage() {
 		setWeight(String(patient.weight));
 		setConditions(patient.conditions);
 		setAllergies(patient.allergies);
+		setFluidLimit(patient.fluidLimitMl ? String(patient.fluidLimitMl) : "");
 	}, [patient]);
 
 	function handleCancel() {
@@ -71,6 +72,7 @@ function PatientProfilePage() {
 		setWeight(String(patient.weight));
 		setConditions(patient.conditions);
 		setAllergies(patient.allergies);
+		setFluidLimit(patient.fluidLimitMl ? String(patient.fluidLimitMl) : "");
 		setError("");
 		setIsEditing(false);
 	}
@@ -111,6 +113,17 @@ function PatientProfilePage() {
 			return;
 		}
 
+		const patientFluidLimit =
+			fluidLimit.trim() === "" ? undefined : Number(fluidLimit);
+
+		if (
+			patientFluidLimit !== undefined &&
+			(!Number.isFinite(patientFluidLimit) || patientFluidLimit <= 0)
+		) {
+			setError("Please enter a fluid limit greater than 0, or leave it empty.");
+			return;
+		}
+
 		updatePatient(patientId, {
 			firstName: trimmedFirstName,
 			lastName: trimmedLastName,
@@ -118,6 +131,7 @@ function PatientProfilePage() {
 			weight: patientWeight,
 			conditions,
 			allergies,
+			fluidLimitMl: patientFluidLimit,
 		});
 
 		setIsEditing(false);
@@ -298,6 +312,27 @@ function PatientProfilePage() {
 										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
+
+								{/* Fluid limit */}
+								<div>
+									<label
+										htmlFor="fluidLimit"
+										className="mb-2 block text-base font-semibold text-foreground"
+									>
+										Fluid limit (ml/day)
+									</label>
+
+									<input
+										id="fluidLimit"
+										type="number"
+										min="1"
+										step="1"
+										value={fluidLimit}
+										onChange={(event) => setFluidLimit(event.target.value)}
+										placeholder="Leave empty to use the conditions' limit"
+										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+									/>
+								</div>
 							</div>
 
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -434,11 +469,6 @@ function PatientProfilePage() {
 									</div>
 								);
 							})}
-
-							<div className="flex items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm">
-								<span className="text-gray-900">Fluid</span>
-								<LimitStatusBadge status="not-tracked" />
-							</div>
 						</div>
 					</div>
 				)}

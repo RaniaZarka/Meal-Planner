@@ -6,6 +6,9 @@ export type Patient = {
 	weight: number;
 	conditions: string[];
 	allergies: string[];
+	// Daily fluid limit in ml set by the clinician. Replaces any fluid
+	// limit that comes from the patient's conditions.
+	fluidLimitMl?: number;
 };
 
 export const patients: Patient[] = [
