@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ClashWarning } from "@/components/ClashWarning";
-import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { findClashes } from "@/lib/clashes";
 import { getPatientLimits } from "@/lib/patientLimits";
@@ -428,11 +427,6 @@ function PatientProfilePage() {
 									</div>
 								);
 							})}
-
-							<div className="flex items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm">
-								<span className="text-gray-900">Fluid</span>
-								<LimitStatusBadge status="not-tracked" />
-							</div>
 						</div>
 					</div>
 				)}

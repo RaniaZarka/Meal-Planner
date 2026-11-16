@@ -93,7 +93,7 @@ export function FoodWarnings({
 		const allDayEntries = [...dayEntries, ...extra];
 
 		for (const limit of getPatientLimits(patient).limits) {
-			if (limit.nutrient === "fluid" || limit.max === undefined) {
+			if (limit.max === undefined) {
 				continue;
 			}
 
