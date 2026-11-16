@@ -37,7 +37,6 @@ function NewPatientPage() {
 	const [weight, setWeight] = useState("");
 	const [conditions, setConditions] = useState<string[]>([]);
 	const [allergies, setAllergies] = useState<string[]>([]);
-	const [fluidLimit, setFluidLimit] = useState("");
 	const [error, setError] = useState("");
 
 	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -73,17 +72,6 @@ function NewPatientPage() {
 			return;
 		}
 
-		const patientFluidLimit =
-			fluidLimit.trim() === "" ? undefined : Number(fluidLimit);
-
-		if (
-			patientFluidLimit !== undefined &&
-			(!Number.isFinite(patientFluidLimit) || patientFluidLimit <= 0)
-		) {
-			setError("Please enter a fluid limit greater than 0, or leave it empty.");
-			return;
-		}
-
 		addPatient({
 			firstName: trimmedFirstName,
 			lastName: trimmedLastName,
@@ -91,7 +79,6 @@ function NewPatientPage() {
 			weight: patientWeight,
 			conditions,
 			allergies,
-			fluidLimitMl: patientFluidLimit,
 		});
 
 		navigate({ to: "/" });
@@ -227,27 +214,6 @@ function NewPatientPage() {
 						onChange={setAllergies}
 						placeholder="Select allergies"
 					/>
-
-					{/* Fluid limit */}
-					<div>
-						<label
-							htmlFor="fluidLimit"
-							className="mb-2 block text-base font-semibold text-foreground"
-						>
-							Fluid limit (ml/day)
-						</label>
-
-						<input
-							id="fluidLimit"
-							type="number"
-							min="1"
-							step="1"
-							value={fluidLimit}
-							onChange={(event) => setFluidLimit(event.target.value)}
-							placeholder="Leave empty to use the conditions' limit"
-							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
-						/>
-					</div>
 
 					{/* Form Actions */}
 					<div className="flex justify-end gap-3 border-t border-border pt-5 sm:col-span-2">

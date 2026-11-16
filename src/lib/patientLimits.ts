@@ -5,7 +5,6 @@ import { dietaryConstraints } from "./constraints";
 export interface PatientInput {
 	weight: number;
 	conditions: string[];
-	fluidLimitMl?: number;
 }
 
 export type Nutrient =
@@ -131,17 +130,6 @@ export function getPatientLimits(patient: PatientInput): PatientLimits {
 				}
 			}
 		}
-	}
-
-	// A fluid limit set for this patient replaces the one from conditions
-	if (patient.fluidLimitMl !== undefined && patient.fluidLimitMl > 0) {
-		let fluid = findLimit(limits, "fluid", "day");
-		if (!fluid) {
-			fluid = { nutrient: "fluid", scope: "day", unit: "ml" };
-			limits.push(fluid);
-		}
-		fluid.max = patient.fluidLimitMl;
-		fluid.maxSetBy = "Patient fluid limit";
 	}
 
 	return { limits, unrecognisedConditions };

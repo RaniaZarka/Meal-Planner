@@ -48,7 +48,6 @@ function PatientProfilePage() {
 	const [weight, setWeight] = useState("");
 	const [conditions, setConditions] = useState<string[]>([]);
 	const [allergies, setAllergies] = useState<string[]>([]);
-	const [fluidLimit, setFluidLimit] = useState("");
 	const [error, setError] = useState("");
 
 	useEffect(() => {
@@ -60,7 +59,6 @@ function PatientProfilePage() {
 		setWeight(String(patient.weight));
 		setConditions(patient.conditions);
 		setAllergies(patient.allergies);
-		setFluidLimit(patient.fluidLimitMl ? String(patient.fluidLimitMl) : "");
 	}, [patient]);
 
 	function handleCancel() {
@@ -72,7 +70,6 @@ function PatientProfilePage() {
 		setWeight(String(patient.weight));
 		setConditions(patient.conditions);
 		setAllergies(patient.allergies);
-		setFluidLimit(patient.fluidLimitMl ? String(patient.fluidLimitMl) : "");
 		setError("");
 		setIsEditing(false);
 	}
@@ -113,17 +110,6 @@ function PatientProfilePage() {
 			return;
 		}
 
-		const patientFluidLimit =
-			fluidLimit.trim() === "" ? undefined : Number(fluidLimit);
-
-		if (
-			patientFluidLimit !== undefined &&
-			(!Number.isFinite(patientFluidLimit) || patientFluidLimit <= 0)
-		) {
-			setError("Please enter a fluid limit greater than 0, or leave it empty.");
-			return;
-		}
-
 		updatePatient(patientId, {
 			firstName: trimmedFirstName,
 			lastName: trimmedLastName,
@@ -131,7 +117,6 @@ function PatientProfilePage() {
 			weight: patientWeight,
 			conditions,
 			allergies,
-			fluidLimitMl: patientFluidLimit,
 		});
 
 		setIsEditing(false);
@@ -309,27 +294,6 @@ function PatientProfilePage() {
 										value={weight}
 										onChange={(event) => setWeight(event.target.value)}
 										placeholder="Enter weight in kg"
-										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
-									/>
-								</div>
-
-								{/* Fluid limit */}
-								<div>
-									<label
-										htmlFor="fluidLimit"
-										className="mb-2 block text-base font-semibold text-foreground"
-									>
-										Fluid limit (ml/day)
-									</label>
-
-									<input
-										id="fluidLimit"
-										type="number"
-										min="1"
-										step="1"
-										value={fluidLimit}
-										onChange={(event) => setFluidLimit(event.target.value)}
-										placeholder="Leave empty to use the conditions' limit"
 										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
