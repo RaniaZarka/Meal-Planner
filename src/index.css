@@ -19,20 +19,6 @@ code {
 		monospace;
 }
 
-/* Bigger text on every page. Each Tailwind size is a few px larger than the
-   default (text-xs is 18px instead of 12px, text-sm is 20px instead of 14px). */
-@theme {
-	--text-xs: 1.125rem;
-	--text-sm: 1.25rem;
-	--text-base: 1.375rem;
-	--text-lg: 1.5rem;
-	--text-xl: 1.75rem;
-	--text-2xl: 2rem;
-	--text-3xl: 2.25rem;
-	--text-4xl: 2.5rem;
-	--text-5xl: 3rem;
-}
-
 @theme inline {
 	--font-heading:
 		var(--font-sans);
