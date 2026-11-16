@@ -124,9 +124,7 @@ function MealBuilderPage() {
 
 					{/* Weight */}
 					<div>
-						<p className="text-sm font-semibold text-muted-foreground">
-							Weight
-						</p>
+						<p className="text-xs text-muted-foreground">Weight</p>
 
 						<p className="mt-1 text-sm font-medium text-foreground">
 							{patient.weight} kg
@@ -135,9 +133,7 @@ function MealBuilderPage() {
 
 					{/* Medical Conditions */}
 					<div className="min-w-0 flex-1">
-						<p className="text-sm font-semibold text-muted-foreground">
-							Conditions
-						</p>
+						<p className="text-xs text-muted-foreground">Conditions</p>
 
 						<p className="mt-1 text-sm text-foreground">
 							{patient.conditions.length > 0
@@ -148,9 +144,7 @@ function MealBuilderPage() {
 
 					{/* Allergies */}
 					<div className="min-w-\[100px]">
-						<p className="text-sm font-semibold text-muted-foreground">
-							Allergies
-						</p>
+						<p className="text-xs text-muted-foreground">Allergies</p>
 
 						<div className="mt-1 flex flex-wrap gap-1">
 							{patient.allergies.length > 0 ? (
@@ -199,7 +193,7 @@ function MealBuilderPage() {
 					</Link>
 				</div>
 
-				<p className="mt-2 text-base text-muted-foreground">
+				<p className="mt-2 text-sm text-muted-foreground">
 					Search USDA foods, add them to meals, and check nutrient limits.
 				</p>
 			</div>
@@ -210,7 +204,7 @@ function MealBuilderPage() {
 				<Card>
 					<CardContent className="flex flex-col gap-4">
 						{/* Find a Food Heading */}
-						<h2 className="text-2xl font-bold text-foreground">Find a food</h2>
+						<h2 className="text-lg font-semibold">Find a food</h2>
 
 						{/* Search Input */}
 						<div className="relative">
@@ -406,8 +400,24 @@ function MealBuilderPage() {
 																>
 																	{entry.description}
 																</Link>
+																{entry.acceptedWarnings &&
+																	entry.acceptedWarnings.length > 0 && (
+																		<div>
+																			<span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+																				Accepted
+																			</span>
+																			<ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+																				{entry.acceptedWarnings.map(
+																					(warning) => (
+																						<li key={warning}>{warning}</li>
+																					),
+																				)}
+																			</ul>
+																		</div>
+																	)}
 
 																{/* Portion Controls */}
+
 																<div className="flex items-center gap-1.5">
 																	{/* Decrease */}
 																	<Button

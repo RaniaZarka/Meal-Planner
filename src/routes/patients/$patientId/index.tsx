@@ -168,7 +168,7 @@ function PatientProfilePage() {
 								{getPatientFullName(patient)}
 							</h1>
 
-							<p className="mt-2 text-base text-muted-foreground">
+							<p className="mt-2 text-sm text-muted-foreground">
 								Patient ID: {patient.id}
 							</p>
 						</div>
@@ -219,7 +219,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="firstName"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										First Name <span className="text-destructive">*</span>
 									</label>
@@ -238,7 +238,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="lastName"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										Last Name <span className="text-destructive">*</span>
 									</label>
@@ -257,7 +257,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="age"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										Age (years) <span className="text-destructive">*</span>
 									</label>
@@ -280,7 +280,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="weight"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										Weight (kg) <span className="text-destructive">*</span>
 									</label>
@@ -340,9 +340,7 @@ function PatientProfilePage() {
 						<div className="mt-6">
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
-										Age
-									</p>
+									<p className="text-sm text-muted-foreground">Age</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
 										{patient.age !== undefined
 											? `${patient.age} years`
@@ -351,16 +349,14 @@ function PatientProfilePage() {
 								</div>
 
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
-										Weight
-									</p>
+									<p className="text-sm text-muted-foreground">Weight</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
 										{patient.weight} kg
 									</p>
 								</div>
 
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
+									<p className="text-sm text-muted-foreground">
 										Medical Conditions
 									</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
@@ -371,9 +367,7 @@ function PatientProfilePage() {
 								</div>
 
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
-										Allergies
-									</p>
+									<p className="text-sm text-muted-foreground">Allergies</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
 										{patient.allergies.length > 0
 											? patient.allergies.join(", ")
@@ -391,7 +385,7 @@ function PatientProfilePage() {
 				)}
 				{!isEditing && (
 					<div className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
-						<h2 className="mb-6 text-2xl font-bold text-foreground">
+						<h2 className="mb-6 text-xl font-semibold text-gray-900">
 							Nutrient Limits
 						</h2>
 
@@ -405,7 +399,7 @@ function PatientProfilePage() {
 
 								return (
 									<div key={scope}>
-										<p className="mb-2 text-base font-semibold text-muted-foreground">
+										<p className="mb-2 text-sm font-medium text-gray-500">
 											Per {scope}
 										</p>
 
