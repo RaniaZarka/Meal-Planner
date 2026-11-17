@@ -213,7 +213,7 @@ function PatientProfilePage() {
 									params={{ patientId }}
 									className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700"
 								>
-									Open Patient Day
+									Patient Day
 								</Link>
 							</div>
 						)}
