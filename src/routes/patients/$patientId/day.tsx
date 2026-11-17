@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FileDown, Printer } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { DayReview } from "@/components/DayReview";
 import { PatientBar } from "@/components/PatientBar";
 import { Button } from "@/components/ui/button";
 import { getPatientLimits } from "@/lib/patientLimits";
+import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -64,6 +66,15 @@ function PatientDayPage() {
 	}
 
 	const patientLimits = getPatientLimits(patient);
+	const handlePrint = () => {
+		const previousTitle = document.title;
+		document.title = `${getPatientFullName(patient)} - Patient Day`;
+		try {
+			window.print();
+		} finally {
+			document.title = previousTitle;
+		}
+	};
 
 	const mealLimits = patientLimits.limits.filter(
 		(limit) => limit.scope === "meal",
@@ -94,17 +105,19 @@ function PatientDayPage() {
 	];
 
 	return (
-		<div className="w-full">
-			<Breadcrumb
-				items={[
-					{ label: "Patients", link: { to: "/" } },
-					{
-						label: "Patient Profile",
-						link: { to: "/patients/$patientId", params: { patientId } },
-					},
-					{ label: "Patient Day" },
-				]}
-			/>
+		<div className="patient-day-page w-full">
+			<div className="print:hidden">
+				<Breadcrumb
+					items={[
+						{ label: "Patients", link: { to: "/" } },
+						{
+							label: "Patient Profile",
+							link: { to: "/patients/$patientId", params: { patientId } },
+						},
+						{ label: "Patient Day" },
+					]}
+				/>
+			</div>
 
 			{/* Same patient bar as the meal planner */}
 			<div className="mt-4">
@@ -112,13 +125,13 @@ function PatientDayPage() {
 			</div>
 
 			{/* Main Layout */}
-			<div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+			<div className="patient-day-layout mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 				{/* LEFT: Meal Cards */}
-				<div className="space-y-4">
+				<div className="patient-day-meals space-y-4">
 					{meals.map((meal) => (
 						<div
 							key={meal.id}
-							className="rounded-xl border border-border bg-card px-6 py-5 shadow-sm"
+							className="patient-day-meal-card rounded-xl border border-border bg-card px-6 py-5 shadow-sm"
 						>
 							<div className="flex items-start justify-between gap-4">
 								<h2 className="text-lg font-semibold text-foreground">
@@ -176,17 +189,20 @@ function PatientDayPage() {
 						</div>
 					))}
 
-					{/* Print and PDF under the meals: buttons only for now, no functionality yet */}
-					<div className="flex flex-wrap gap-3 pt-2">
-						<Button size="lg" variant="outline">
+					<div className="flex flex-wrap gap-3 pt-2 print:hidden">
+						<Button size="lg" variant="outline" onClick={handlePrint}>
+							<Printer aria-hidden="true" />
 							Print
 						</Button>
-						<Button size="lg">Save as PDF</Button>
+						<Button size="lg" onClick={handlePrint}>
+							<FileDown aria-hidden="true" />
+							Save as PDF
+						</Button>
 					</div>
 				</div>
 
 				{/* RIGHT: Day review */}
-				<div className="space-y-4">
+				<div className="patient-day-review space-y-4">
 					<h2 className="text-lg font-semibold text-foreground">Day review</h2>
 					<DayReview patient={patient} />
 				</div>
