@@ -1,4 +1,4 @@
-import { evaluateLimit } from "./limitStatus";
+import { evaluateDayLimit, evaluateLimit } from "./limitStatus";
 
 let passed = 0;
 let failed = 0;
@@ -32,7 +32,26 @@ check(
 );
 const minimum = evaluateLimit({ total: 30, limit: 40, minimum: true });
 check("Minimum requirement calculates 10 remaining", minimum.remaining === 10);
+// Minimum targets: under the minimum is only broken once the day is finished
+const planning = evaluateDayLimit({ total: 18, min: 25, dayFinished: false });
+check(
+	"Under minimum while planning needs more, 7 still needed",
+	planning.status === "needs-more" && planning.stillNeeded === 7,
+);
+const finishedLow = evaluateDayLimit({ total: 18, min: 25, dayFinished: true });
+check(
+	"Under minimum on a finished day is broken",
+	finishedLow.status === "broken",
+);
+const reached = evaluateDayLimit({ total: 30, min: 25, dayFinished: true });
+check("Minimum reached is safe", reached.status === "safe");
+const overMax = evaluateDayLimit({ total: 50, max: 45, dayFinished: false });
+check(
+	"Over a maximum is broken even while planning",
+	overMax.status === "broken",
+);
+
 console.log(`\nResults: ${passed} passed, ${failed} failed.`);
 if (failed > 0) {
-	throw new Error("Some Task 5 checks failed.");
+	throw new Error("Some limit status checks failed.");
 }
