@@ -2,20 +2,19 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 type DayStatusStore = {
-	// patientId -> snapshot of the meals when the day was saved.
-	// If the meals change later, the day is no longer completed.
-	savedDays: Record<string, string>;
-	saveDay: (patientId: string, planSnapshot: string) => void;
+	// patientId -> true once the dietitian clicked "Finish day"
+	finishedDays: Record<string, boolean>;
+	setDayFinished: (patientId: string, finished: boolean) => void;
 };
 
 export const useDayStatusStore = create<DayStatusStore>()(
 	persist(
 		(set) => ({
-			savedDays: {},
+			finishedDays: {},
 
-			saveDay: (patientId, planSnapshot) => {
+			setDayFinished: (patientId, finished) => {
 				set((state) => ({
-					savedDays: { ...state.savedDays, [patientId]: planSnapshot },
+					finishedDays: { ...state.finishedDays, [patientId]: finished },
 				}));
 			},
 		}),

@@ -62,3 +62,58 @@ export function evaluateLimit({
 		remaining,
 	};
 }
+
+export type DayLimitStatus = LimitStatus | "needs-more";
+
+export interface DayLimitResult {
+	status: DayLimitStatus;
+	percentage: number | null;
+	// How much is still needed to reach the minimum (0 when reached)
+	stillNeeded: number;
+}
+
+interface EvaluateDayLimitOptions {
+	total: number | null;
+	min?: number;
+	max?: number;
+	dayFinished: boolean;
+}
+
+// Minimums and maximums work differently. Going over a maximum is broken
+// right away. Being under a minimum is only broken once the day is finished;
+// while the day is still being planned it just "needs more".
+export function evaluateDayLimit({
+	total,
+	min,
+	max,
+	dayFinished,
+}: EvaluateDayLimitOptions): DayLimitResult {
+	if (total === null || !Number.isFinite(total) || total < 0) {
+		return { status: "incomplete", percentage: null, stillNeeded: 0 };
+	}
+
+	const stillNeeded = min !== undefined ? Math.max(0, min - total) : 0;
+
+	if (max !== undefined && total > max) {
+		const { percentage } = evaluateLimit({ total, limit: max });
+		return { status: "broken", percentage, stillNeeded };
+	}
+
+	if (min !== undefined && total < min) {
+		const percentage = min === 0 ? 100 : (total / min) * 100;
+		return {
+			status: dayFinished ? "broken" : "needs-more",
+			percentage,
+			stillNeeded,
+		};
+	}
+
+	if (max !== undefined) {
+		const { status, percentage } = evaluateLimit({ total, limit: max });
+		return { status, percentage, stillNeeded };
+	}
+
+	// Only a minimum, and it is reached
+	const percentage = min ? (total / min) * 100 : null;
+	return { status: "safe", percentage, stillNeeded };
+}

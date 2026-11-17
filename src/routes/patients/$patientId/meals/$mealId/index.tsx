@@ -37,8 +37,11 @@ function MealBuilderPage() {
 		state.patients.find((item) => item.id === patientId),
 	);
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
-	const savedDay = useDayStatusStore((state) => state.savedDays[patientId]);
-	const saveDay = useDayStatusStore((state) => state.saveDay);
+	// Under-minimum limits only count as broken once the day is finished
+	const dayFinished = useDayStatusStore(
+		(state) => state.finishedDays[patientId] ?? false,
+	);
+	const setDayFinished = useDayStatusStore((state) => state.setDayFinished);
 
 	// The open meal comes from the URL
 	const selectedMeal: MealId =
@@ -60,20 +63,9 @@ function MealBuilderPage() {
 		);
 	}
 
-	// Which foods and portions are in the day right now. If they change
-	// after "Save day", the day is no longer completed.
-	const planSnapshot = JSON.stringify(
-		MEALS.map((meal) =>
-			(foodsByMeal[`${patientId}:${meal.id}`] ?? []).map((entry) => [
-				entry.fdcId,
-				entry.portions,
-			]),
-		),
-	);
 	const hasFoods = MEALS.some(
 		(meal) => (foodsByMeal[`${patientId}:${meal.id}`] ?? []).length > 0,
 	);
-	const isDayCompleted = savedDay === planSnapshot;
 
 	return (
 		<div className="w-full">
@@ -137,7 +129,7 @@ function MealBuilderPage() {
 					Meal Planner
 				</h1>
 				<p className="mt-1 text-sm text-muted-foreground">
-					{isDayCompleted ? "Day completed" : "Day not finished"}
+					{dayFinished ? "Day completed" : "Day not finished"}
 				</p>
 			</div>
 
@@ -160,10 +152,10 @@ function MealBuilderPage() {
 					<Button
 						size="lg"
 						className="h-11 w-full"
-						disabled={!hasFoods || isDayCompleted}
-						onClick={() => saveDay(patientId, planSnapshot)}
+						disabled={!hasFoods && !dayFinished}
+						onClick={() => setDayFinished(patientId, !dayFinished)}
 					>
-						Save day
+						{dayFinished ? "Reopen day" : "Save day"}
 					</Button>
 				</div>
 			</div>
