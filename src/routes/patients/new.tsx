@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -86,9 +87,12 @@ function NewPatientPage() {
 
 	return (
 		<div className="w-full">
-			<Link to="/" className="text-sm font-medium text-primary hover:underline">
-				← Back to Patient List
-			</Link>
+			<Breadcrumb
+				items={[
+					{ label: "Patients", link: { to: "/" } },
+					{ label: "Add New Patient" },
+				]}
+			/>
 
 			<div className="mt-5 w-full max-w-4xl rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
 				<h1 className="text-3xl font-bold tracking-tight text-foreground">

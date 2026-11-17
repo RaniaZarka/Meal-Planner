@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
+import { SignOffPlan } from "@/components/SignOffPlan";
 import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
@@ -87,14 +89,16 @@ function PatientDayPage() {
 
 	return (
 		<div className="w-full">
-			{/* Back Navigation */}
-			<Link
-				to="/patients/$patientId"
-				params={{ patientId }}
-				className="text-sm font-medium text-primary hover:underline"
-			>
-				← Back to Patient Profile
-			</Link>
+			<Breadcrumb
+				items={[
+					{ label: "Patients", link: { to: "/" } },
+					{
+						label: "Patient Profile",
+						link: { to: "/patients/$patientId", params: { patientId } },
+					},
+					{ label: "Patient Day" },
+				]}
+			/>
 
 			{/* Page Header */}
 			<div className="mt-5">
@@ -198,6 +202,9 @@ function PatientDayPage() {
 					>
 						Review the Day
 					</Link>
+
+					{/* Sign off */}
+					<SignOffPlan patientId={patientId} />
 				</div>
 			</div>
 		</div>

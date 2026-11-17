@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import { ClashWarning } from "@/components/ClashWarning";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { findClashes } from "@/lib/clashes";
@@ -150,12 +151,25 @@ function PatientProfilePage() {
 	return (
 		<div>
 			<div className="w-full">
-				<Link
-					to="/"
-					className="text-sm font-medium text-primary hover:underline"
-				>
-					← Back to Patient List
-				</Link>
+				<Breadcrumb
+					items={
+						isEditing
+							? [
+									{ label: "Patients", link: { to: "/" } },
+									{
+										label: "Patient Profile",
+										link: { to: "/patients/$patientId", params: { patientId } },
+										// Edit is the same page, so leave edit mode like Cancel does
+										onClick: handleCancel,
+									},
+									{ label: "Edit Patient" },
+								]
+							: [
+									{ label: "Patients", link: { to: "/" } },
+									{ label: "Patient Profile" },
+								]
+					}
+				/>
 
 				<div className="mt-5 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
 					<div className="flex flex-wrap items-start justify-between gap-4">
