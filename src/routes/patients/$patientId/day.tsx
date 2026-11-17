@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
+import { SignOffPlan } from "@/components/SignOffPlan";
 import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
@@ -198,6 +199,9 @@ function PatientDayPage() {
 					>
 						Review the Day
 					</Link>
+
+					{/* Sign off */}
+					<SignOffPlan patientId={patientId} />
 				</div>
 			</div>
 		</div>

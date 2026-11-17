@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
-import { Button } from "@/components/ui/button";
+import { SignOffPlan } from "@/components/SignOffPlan";
 import { type Food, getFoodDetails } from "@/lib/api";
 import {
 	buildReviewRows,
@@ -14,7 +14,6 @@ import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
-import { useSignOffStore } from "@/stores/signOffStore";
 
 export const Route = createFileRoute("/patients/$patientId/review")({
 	component: DayReviewPage,
@@ -33,13 +32,6 @@ const formatLimit = ({ limit }: ReviewRow) => {
 	return "—";
 };
 
-const formatDate = (isoDate: string) =>
-	new Date(isoDate).toLocaleDateString("en-GB", {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	});
-
 function DayReviewPage() {
 	const { patientId } = Route.useParams();
 
@@ -47,8 +39,6 @@ function DayReviewPage() {
 		state.patients.find((item) => item.id === patientId),
 	);
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
-	const lastSignOff = useSignOffStore((state) => state.signOffs[patientId]);
-	const signOff = useSignOffStore((state) => state.signOff);
 
 	// This patient's foods, keyed by meal id ("breakfast", "lunch", "dinner")
 	const patientFoods = useMemo(() => {
@@ -101,18 +91,6 @@ function DayReviewPage() {
 	);
 	const rows = buildReviewRows(patient, patientFoods, detailsById);
 	const { unrecognisedConditions } = getPatientLimits(patient);
-
-	// Which foods and portions are in the plan right now
-	const planSnapshot = JSON.stringify(
-		MEALS.map((meal) =>
-			patientFoods[meal.id].map((entry) => [entry.fdcId, entry.portions]),
-		),
-	);
-	const isSignedOff = lastSignOff?.planSnapshot === planSnapshot;
-	const hasChangedSinceSignOff = lastSignOff !== undefined && !isSignedOff;
-
-	const canSignOff =
-		fdcIds.length > 0 && !foodDetails.isLoading && !foodDetails.hasError;
 
 	return (
 		<div className="w-full space-y-6">
@@ -212,32 +190,7 @@ function DayReviewPage() {
 			</div>
 
 			{/* Sign off */}
-			<div>
-				{isSignedOff ? (
-					<div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-						<p className="font-semibold">Plan signed off by you</p>
-						<p className="mt-1 text-sm text-muted-foreground">
-							{formatDate(lastSignOff.signedAt)}
-						</p>
-					</div>
-				) : (
-					<>
-						{hasChangedSinceSignOff && (
-							<p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-								The plan changed after you signed it off on{" "}
-								{formatDate(lastSignOff.signedAt)}. Sign it off again.
-							</p>
-						)}
-						<Button
-							size="lg"
-							disabled={!canSignOff}
-							onClick={() => signOff(patientId, planSnapshot)}
-						>
-							Sign off plan
-						</Button>
-					</>
-				)}
-			</div>
+			<SignOffPlan patientId={patientId} />
 		</div>
 	);
 }
