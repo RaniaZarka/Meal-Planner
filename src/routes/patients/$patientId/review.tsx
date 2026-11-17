@@ -1,6 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { SignOffPlan } from "@/components/SignOffPlan";
 import { type Food, getFoodDetails } from "@/lib/api";
@@ -94,13 +95,20 @@ function DayReviewPage() {
 
 	return (
 		<div className="w-full space-y-6">
-			<Link
-				to="/patients/$patientId"
-				params={{ patientId }}
-				className="text-sm font-medium text-primary hover:underline"
-			>
-				← Back to patient day
-			</Link>
+			<Breadcrumb
+				items={[
+					{ label: "Patients", link: { to: "/" } },
+					{
+						label: "Patient Profile",
+						link: { to: "/patients/$patientId", params: { patientId } },
+					},
+					{
+						label: "Patient Day",
+						link: { to: "/patients/$patientId/day", params: { patientId } },
+					},
+					{ label: "Day Review" },
+				]}
+			/>
 
 			<div>
 				<h1 className="text-3xl font-bold tracking-tight text-foreground">

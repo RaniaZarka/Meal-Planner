@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
 import { MealLimitsPanel } from "@/components/MealLimitsPanel";
 import { Badge } from "@/components/ui/badge";
@@ -76,22 +77,16 @@ function MealBuilderPage() {
 
 	return (
 		<div className="w-full">
-			{/* Breadcrumb */}
-			<nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-				<Link to="/" className="hover:text-foreground hover:underline">
-					Patients
-				</Link>
-				{" > "}
-				<Link
-					to="/patients/$patientId"
-					params={{ patientId }}
-					className="hover:text-foreground hover:underline"
-				>
-					Patient Profile
-				</Link>
-				{" > "}
-				<span className="text-foreground">Meal Plan</span>
-			</nav>
+			<Breadcrumb
+				items={[
+					{ label: "Patients", link: { to: "/" } },
+					{
+						label: "Patient Profile",
+						link: { to: "/patients/$patientId", params: { patientId } },
+					},
+					{ label: "Meal Plan" },
+				]}
+			/>
 
 			{/* Patient bar */}
 			<div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">

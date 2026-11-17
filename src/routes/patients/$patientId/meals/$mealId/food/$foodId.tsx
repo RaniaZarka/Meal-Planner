@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import { FoodWarnings } from "@/components/FoodWarnings";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
@@ -84,13 +85,23 @@ function FoodCheckPage() {
 
 	return (
 		<div className="w-full">
-			<Link
-				to="/patients/$patientId/meals/$mealId"
-				params={{ patientId, mealId }}
-				className="text-sm font-medium text-primary hover:underline"
-			>
-				← Back to meal
-			</Link>
+			<Breadcrumb
+				items={[
+					{ label: "Patients", link: { to: "/" } },
+					{
+						label: "Patient Profile",
+						link: { to: "/patients/$patientId", params: { patientId } },
+					},
+					{
+						label: "Meal Plan",
+						link: {
+							to: "/patients/$patientId/meals/$mealId",
+							params: { patientId, mealId },
+						},
+					},
+					{ label: "Food Details" },
+				]}
+			/>
 
 			<div className="mt-5">
 				<p className="text-sm font-medium text-muted-foreground">
