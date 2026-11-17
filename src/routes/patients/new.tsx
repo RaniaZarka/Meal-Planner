@@ -2,20 +2,16 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
+import {
+	MEDICAL_CONDITIONS,
+	normalizeMedicalConditions,
+	validateMedicalConditions,
+} from "@/lib/medicalConditions";
 import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/new")({
 	component: NewPatientPage,
 });
-
-const MEDICAL_CONDITIONS = [
-	"Type 2 diabetes",
-	"Type 1 diabetes",
-	"High blood pressure",
-	"Heart failure",
-	"Kidney disease stage 3",
-	"Kidney disease stage 4",
-];
 
 const ALLERGIES = [
 	"Peanut",
@@ -70,6 +66,12 @@ function NewPatientPage() {
 			patientWeight <= 0
 		) {
 			setError("Please enter a valid weight greater than 0.");
+			return;
+		}
+
+		const conditionError = validateMedicalConditions(conditions);
+		if (conditionError) {
+			setError(conditionError);
 			return;
 		}
 
@@ -206,7 +208,9 @@ function NewPatientPage() {
 						label="Medical Conditions"
 						options={MEDICAL_CONDITIONS}
 						selectedValues={conditions}
-						onChange={setConditions}
+						onChange={(values) =>
+							setConditions(normalizeMedicalConditions(values))
+						}
 						placeholder="Select medical conditions"
 					/>
 
