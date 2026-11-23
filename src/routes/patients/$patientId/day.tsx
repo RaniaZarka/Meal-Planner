@@ -1,6 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FileDown, Printer } from "lucide-react";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { DayReview } from "@/components/DayReview";
+import { PatientBar } from "@/components/PatientBar";
+import { Button } from "@/components/ui/button";
 import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
+import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/$patientId/day")({
@@ -9,16 +15,26 @@ export const Route = createFileRoute("/patients/$patientId/day")({
 
 type MealId = "breakfast" | "lunch" | "dinner";
 
-type Meal = {
-	id: MealId;
-	name: string;
-};
-
-const meals: Meal[] = [
-	{ id: "breakfast", name: "Breakfast" },
-	{ id: "lunch", name: "Lunch" },
-	{ id: "dinner", name: "Dinner" },
-];
+// Link from a meal card to that meal in the meal planner
+function MealLink({
+	patientId,
+	mealId,
+	children,
+}: {
+	patientId: string;
+	mealId: MealId;
+	children: React.ReactNode;
+}) {
+	return (
+		<Link
+			to="/patients/$patientId/meals/$mealId"
+			params={{ patientId, mealId }}
+			className="shrink-0 text-sm font-semibold text-primary hover:underline"
+		>
+			{children}
+		</Link>
+	);
+}
 
 function PatientDayPage() {
 	const { patientId } = Route.useParams({});
@@ -26,6 +42,8 @@ function PatientDayPage() {
 	const patient = usePatientStore((state) =>
 		state.patients.find((item) => item.id === patientId),
 	);
+
+	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
 
 	if (!patient) {
 		return (
@@ -47,192 +65,146 @@ function PatientDayPage() {
 		);
 	}
 
-	// Get patient-specific nutrient limits.
 	const patientLimits = getPatientLimits(patient);
-
-	const dailyLimits = patientLimits.limits.filter(
-		(limit) => limit.scope === "day",
-	);
+	const handlePrint = () => {
+		const previousTitle = document.title;
+		document.title = `${getPatientFullName(patient)} - Patient Day`;
+		try {
+			window.print();
+		} finally {
+			document.title = previousTitle;
+		}
+	};
 
 	const mealLimits = patientLimits.limits.filter(
 		(limit) => limit.scope === "meal",
 	);
 
-	// Find carbohydrate limit per meal.
 	const carbLimit = mealLimits.find(
 		(limit) =>
 			limit.nutrient.toLowerCase() === "carbs" ||
 			limit.nutrient.toLowerCase() === "carbohydrates",
 	);
 
-	// Placeholder values until the Patient Day page
-	// is connected to the meal store.
-	const getMealSummary = (_mealId: MealId) => {
-		return {
-			foodCount: 0,
-			carbs: 0,
-			status: "empty" as const,
-		};
-	};
-
-	const getDailyNutrient = (nutrientName: string) => {
-		return dailyLimits.find(
-			(limit) => limit.nutrient.toLowerCase() === nutrientName.toLowerCase(),
-		);
-	};
-
-	const dailyNutrients = ["Potassium", "Phosphorus", "Protein"];
-
-	const patientConditions =
-		patient.conditions.length > 0
-			? patient.conditions.join(", ")
-			: "No medical conditions";
-
-	const patientAllergies =
-		patient.allergies.length > 0
-			? `${patient.allergies.join(", ")} allergy`
-			: "No known allergies";
+	const meals = [
+		{
+			id: "breakfast" as MealId,
+			name: "Breakfast",
+			foods: foodsByMeal[`${patientId}:breakfast`] ?? [],
+		},
+		{
+			id: "lunch" as MealId,
+			name: "Lunch",
+			foods: foodsByMeal[`${patientId}:lunch`] ?? [],
+		},
+		{
+			id: "dinner" as MealId,
+			name: "Dinner",
+			foods: foodsByMeal[`${patientId}:dinner`] ?? [],
+		},
+	];
 
 	return (
-		<div className="w-full">
-			{/* Back Navigation */}
-			<Link
-				to="/patients/$patientId"
-				params={{ patientId }}
-				className="text-sm font-medium text-primary hover:underline"
-			>
-				← Back to Patient Profile
-			</Link>
-
-			{/* Page Header */}
-			<div className="mt-5">
-				<h1 className="text-3xl font-bold tracking-tight text-foreground">
-					{getPatientFullName(patient)} · Today
-				</h1>
-
-				<p className="mt-2 text-sm text-muted-foreground">
-					{patient.age !== undefined ? `${patient.age} years · ` : ""}
-					{patient.weight} kg · {patientConditions} · {patientAllergies}
-				</p>
+		<div className="patient-day-page w-full">
+			<div className="print:hidden">
+				<Breadcrumb
+					items={[
+						{ label: "Patients", link: { to: "/" } },
+						{
+							label: "Patient Profile",
+							link: { to: "/patients/$patientId", params: { patientId } },
+						},
+						{ label: "Patient Day" },
+					]}
+				/>
 			</div>
 
-			{/* Main Layout: 60% / 40% */}
-			<div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+			{/* Same patient bar as the meal planner */}
+			<div className="mt-4">
+				<PatientBar patient={patient} />
+			</div>
+
+			{/* Main Layout */}
+			<div className="patient-day-layout mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 				{/* LEFT: Meal Cards */}
-				<div className="space-y-4 lg:col-span-3">
-					{meals.map((meal) => {
-						const summary = getMealSummary(meal.id);
+				<div className="patient-day-meals space-y-4">
+					{meals.map((meal) => (
+						<div
+							key={meal.id}
+							className="patient-day-meal-card rounded-xl border border-border bg-card px-6 py-5 shadow-sm"
+						>
+							<div className="flex items-start justify-between gap-4">
+								<h2 className="text-lg font-semibold text-foreground">
+									{meal.name}
+								</h2>
 
-						return (
-							<div
-								key={meal.id}
-								className="rounded-xl border border-border bg-card px-6 py-5 shadow-sm"
-							>
-								<div className="flex items-center justify-between gap-4">
-									{/* Meal Information */}
-									<div>
-										<h2 className="text-lg font-semibold text-foreground">
-											{meal.name}
-										</h2>
-
-										<p className="mt-2 text-sm text-muted-foreground">
-											{summary.foodCount === 0
-												? "No foods yet"
-												: `${summary.foodCount} foods`}
-											{" · "}
-											Carbs {summary.carbs}
-											{carbLimit?.max !== undefined
-												? ` / ${carbLimit.max} ${carbLimit.unit}`
-												: " g"}
-										</p>
-									</div>
-
-									{/* Status and Plan Link */}
-									<div className="flex flex-col items-end gap-3">
-										<span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-											Empty
-										</span>
-
-										<Link
-											to="/patients/$patientId/meals/$mealId"
-											params={{
-												patientId,
-												mealId: meal.id,
-											}}
-											className="text-sm font-semibold text-primary hover:underline"
-										>
-											Plan ›
-										</Link>
-									</div>
-								</div>
+								{meal.foods.length === 0 && (
+									<span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+										Empty
+									</span>
+								)}
 							</div>
-						);
-					})}
+
+							{/* Empty meal: "Add food" on the right of "0 foods" */}
+							<div className="mt-2 flex items-baseline justify-between gap-4">
+								<p className="text-sm text-muted-foreground">
+									{meal.foods.length}{" "}
+									{meal.foods.length === 1 ? "food" : "foods"}
+								</p>
+								{meal.foods.length === 0 && (
+									<MealLink patientId={patientId} mealId={meal.id}>
+										Add food
+									</MealLink>
+								)}
+							</div>
+
+							{meal.foods.length > 0 && (
+								<ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+									{meal.foods.map((food, index) => (
+										<li
+											key={food.id}
+											className="flex items-baseline justify-between gap-4"
+										>
+											<span className="min-w-0">
+												{food.description} · {food.portions}{" "}
+												{food.portions === 1 ? "portion" : "portions"}
+											</span>
+
+											{/* "Edit" on the right, on the same line as the last food */}
+											{index === meal.foods.length - 1 && (
+												<MealLink patientId={patientId} mealId={meal.id}>
+													Edit
+												</MealLink>
+											)}
+										</li>
+									))}
+								</ul>
+							)}
+
+							{carbLimit?.max !== undefined && (
+								<p className="mt-2 text-sm text-muted-foreground">
+									Carbohydrate limit: {carbLimit.max} {carbLimit.unit}
+								</p>
+							)}
+						</div>
+					))}
+
+					<div className="flex flex-wrap gap-3 pt-2 print:hidden">
+						<Button size="lg" variant="outline" onClick={handlePrint}>
+							<Printer aria-hidden="true" />
+							Print
+						</Button>
+						<Button size="lg" onClick={handlePrint}>
+							<FileDown aria-hidden="true" />
+							Save as PDF
+						</Button>
+					</div>
 				</div>
 
-				{/* RIGHT: Day Summary */}
-				<div className="space-y-5 lg:col-span-2">
-					<div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-						<h2 className="mb-5 text-lg font-semibold text-foreground">
-							Day so far
-						</h2>
-
-						<div className="space-y-3">
-							{dailyNutrients.map((nutrientName) => {
-								const limit = getDailyNutrient(nutrientName);
-
-								return (
-									<div
-										key={nutrientName}
-										className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3"
-									>
-										<div>
-											<p className="text-sm font-medium text-foreground">
-												{nutrientName}
-											</p>
-
-											<p className="mt-1 text-sm text-muted-foreground">
-												{limit?.max !== undefined
-													? `— / ${limit.max} ${limit.unit}`
-													: "No daily maximum configured"}
-											</p>
-										</div>
-
-										<span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-											Not tracked
-										</span>
-									</div>
-								);
-							})}
-
-							{/* Fluid */}
-							<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3">
-								<div>
-									<p className="text-sm font-medium text-foreground">Fluid</p>
-
-									<p className="mt-1 text-sm text-muted-foreground">—</p>
-								</div>
-
-								<span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-									Not tracked
-								</span>
-							</div>
-						</div>
-					</div>
-
-					{/* Information */}
-					<p className="px-2 text-sm leading-6 text-muted-foreground">
-						Carbs are checked per meal. Everything else is checked per day.
-					</p>
-
-					{/* Review Day */}
-					<Link
-						to="/patients/$patientId/review"
-						params={{ patientId }}
-						className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						Review the Day
-					</Link>
+				{/* RIGHT: Day review */}
+				<div className="patient-day-review space-y-4">
+					<h2 className="text-lg font-semibold text-foreground">Day review</h2>
+					<DayReview patient={patient} />
 				</div>
 			</div>
 		</div>

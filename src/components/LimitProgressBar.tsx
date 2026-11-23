@@ -11,6 +11,7 @@ const barStyles: Record<LimitStatus, string> = {
 	broken: "bg-red-500",
 	"not-tracked": "bg-muted-foreground/30",
 	incomplete: "bg-orange-400",
+	"needs-more": "bg-sky-500",
 };
 export function LimitProgressBar({
 	percentage,
@@ -49,8 +50,9 @@ export function LimitProgressBar({
 				/>
 			</div>
 			<p className="text-xs text-muted-foreground">
-				{percentage.toFixed(1)}% of limit used
-				{percentage > 100 ? " · Limit exceeded" : ""}
+				{status === "needs-more"
+					? `${percentage.toFixed(1)}% of minimum reached`
+					: `${percentage.toFixed(1)}% of limit used${percentage > 100 ? " · Limit exceeded" : ""}`}
 			</p>
 		</div>
 	);

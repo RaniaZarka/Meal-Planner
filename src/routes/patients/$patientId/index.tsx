@@ -1,21 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { ClashWarning } from "@/components/ClashWarning";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
+import { findClashes } from "@/lib/clashes";
+import {
+	MEDICAL_CONDITIONS,
+	normalizeMedicalConditions,
+	validateMedicalConditions,
+} from "@/lib/medicalConditions";
+import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/$patientId/")({
 	component: PatientProfilePage,
 });
-
-const MEDICAL_CONDITIONS = [
-	"Type 2 diabetes",
-	"Type 1 diabetes",
-	"High blood pressure",
-	"Heart failure",
-	"Kidney disease stage 3",
-	"Kidney disease stage 4",
-];
 
 const ALLERGIES = [
 	"Peanut",
@@ -34,6 +34,7 @@ function PatientProfilePage() {
 	const patient = usePatientStore((state) =>
 		state.patients.find((item) => item.id === patientId),
 	);
+	const clashes = patient ? findClashes(patient) : [];
 
 	const updatePatient = usePatientStore((state) => state.updatePatient);
 
@@ -53,7 +54,7 @@ function PatientProfilePage() {
 		setLastName(patient.lastName ?? "");
 		setAge(patient.age !== undefined ? String(patient.age) : "");
 		setWeight(String(patient.weight));
-		setConditions(patient.conditions);
+		setConditions(normalizeMedicalConditions(patient.conditions));
 		setAllergies(patient.allergies);
 	}, [patient]);
 
@@ -64,7 +65,7 @@ function PatientProfilePage() {
 		setLastName(patient.lastName ?? "");
 		setAge(patient.age !== undefined ? String(patient.age) : "");
 		setWeight(String(patient.weight));
-		setConditions(patient.conditions);
+		setConditions(normalizeMedicalConditions(patient.conditions));
 		setAllergies(patient.allergies);
 		setError("");
 		setIsEditing(false);
@@ -106,6 +107,12 @@ function PatientProfilePage() {
 			return;
 		}
 
+		const conditionError = validateMedicalConditions(conditions);
+		if (conditionError) {
+			setError(conditionError);
+			return;
+		}
+
 		updatePatient(patientId, {
 			firstName: trimmedFirstName,
 			lastName: trimmedLastName,
@@ -141,15 +148,30 @@ function PatientProfilePage() {
 		);
 	}
 
+	const patientLimits = getPatientLimits(patient).limits;
+
 	return (
 		<div>
 			<div className="w-full">
-				<Link
-					to="/"
-					className="text-sm font-medium text-primary hover:underline"
-				>
-					← Back to Patient List
-				</Link>
+				<Breadcrumb
+					items={
+						isEditing
+							? [
+									{ label: "Patients", link: { to: "/" } },
+									{
+										label: "Patient Profile",
+										link: { to: "/patients/$patientId", params: { patientId } },
+										// Edit is the same page, so leave edit mode like Cancel does
+										onClick: handleCancel,
+									},
+									{ label: "Edit Patient" },
+								]
+							: [
+									{ label: "Patients", link: { to: "/" } },
+									{ label: "Patient Profile" },
+								]
+					}
+				/>
 
 				<div className="mt-5 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
 					<div className="flex flex-wrap items-start justify-between gap-4">
@@ -185,6 +207,13 @@ function PatientProfilePage() {
 									className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								>
 									Plan Meals
+								</Link>
+								<Link
+									to="/patients/$patientId/day"
+									params={{ patientId }}
+									className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700"
+								>
+									Patient Day
 								</Link>
 							</div>
 						)}
@@ -292,7 +321,9 @@ function PatientProfilePage() {
 									label="Medical Conditions"
 									options={MEDICAL_CONDITIONS}
 									selectedValues={conditions}
-									onChange={setConditions}
+									onChange={(values) =>
+										setConditions(normalizeMedicalConditions(values))
+									}
 									placeholder="Select medical conditions"
 								/>
 
@@ -365,6 +396,58 @@ function PatientProfilePage() {
 						</div>
 					)}
 				</div>
+				{!isEditing && clashes.length > 0 && (
+					<div className="mt-6">
+						<ClashWarning clashes={clashes} />
+					</div>
+				)}
+				{!isEditing && (
+					<div className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+						<h2 className="mb-6 text-xl font-semibold text-gray-900">
+							Nutrient Limits
+						</h2>
+
+						<div className="space-y-6">
+							{(["day", "meal"] as const).map((scope) => {
+								const limits = patientLimits.filter(
+									(limit) => limit.scope === scope,
+								);
+
+								if (limits.length === 0) return null;
+
+								return (
+									<div key={scope}>
+										<p className="mb-2 text-sm font-medium text-gray-500">
+											Per {scope}
+										</p>
+
+										<ul className="space-y-2">
+											{limits.map((limit) => (
+												<li
+													key={limit.nutrient}
+													className="flex items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm"
+												>
+													<span className="capitalize text-gray-900">
+														{limit.nutrient}
+													</span>
+
+													<span className="text-gray-500">
+														{limit.max !== undefined &&
+															`Max ${limit.max} ${limit.unit}`}
+														{limit.min !== undefined &&
+															`Min ${limit.min} ${limit.unit}`}
+														{" · "}
+														{limit.maxSetBy ?? limit.minSetBy}
+													</span>
+												</li>
+											))}
+										</ul>
+									</div>
+								);
+							})}
+						</div>
+					</div>
+				)}
 			</div>
 		</div>
 	);

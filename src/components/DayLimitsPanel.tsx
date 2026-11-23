@@ -2,13 +2,39 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { getFoodDetails } from "@/lib/api";
+import { evaluateDayLimit } from "@/lib/limitStatus";
 import { findLimit, getPatientLimits } from "@/lib/patientLimits";
+import { useDayStatusStore } from "@/stores/dayStatusStore";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
 interface DayLimitsPanelProps {
 	patientId: string;
 }
+
+const NUTRIENTS = [
+	{ key: "energy", label: "Calories", id: 2047, unit: "kcal" },
+	{ key: "protein", label: "Protein", id: 1003, unit: "g" },
+	{ key: "carbs", label: "Carbohydrates", id: 1005, unit: "g" },
+	{ key: "fat", label: "Total fat", id: 1004, unit: "g" },
+	{ key: "saturatedFat", label: "Saturated fat", id: 1258, unit: "g" },
+	{ key: "fiber", label: "Fibre", id: 1079, unit: "g" },
+	{ key: "sugar", label: "Sugar", id: 2000, unit: "g" },
+	{ key: "sodium", label: "Sodium", id: 1093, unit: "mg" },
+	{ key: "potassium", label: "Potassium", id: 1092, unit: "mg" },
+	{ key: "phosphorus", label: "Phosphorus", id: 1091, unit: "mg" },
+	{ key: "calcium", label: "Calcium", id: 1087, unit: "mg" },
+	{ key: "magnesium", label: "Magnesium", id: 1090, unit: "mg" },
+	// USDA "Water" is in grams. 1 g of water = 1 ml.
+	{ key: "fluid", label: "Fluid (water)", id: 1051, unit: "ml" },
+] as const;
+
+type NutrientKey = (typeof NUTRIENTS)[number]["key"];
+type NutrientTotals = Record<NutrientKey, number>;
+
+const EMPTY_TOTALS = Object.fromEntries(
+	NUTRIENTS.map((nutrient) => [nutrient.key, 0]),
+) as NutrientTotals;
 
 export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 	const patient = usePatientStore((state) =>
@@ -17,14 +43,22 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
 
-	const [nutrientTotals, setNutrientTotals] = useState({
-		potassium: 0,
-		phosphorus: 0,
-		protein: 0,
-	});
+	const dayFinished = useDayStatusStore(
+		(state) => state.finishedDays[patientId] ?? false,
+	);
+
+	const [nutrientTotals, setNutrientTotals] =
+		useState<NutrientTotals>(EMPTY_TOTALS);
 
 	const [loading, setLoading] = useState(false);
-	const [hasMissingData, setHasMissingData] = useState(false);
+
+	const [missingNutrients, setMissingNutrients] = useState<
+		Record<NutrientKey, boolean>
+	>(
+		Object.fromEntries(
+			NUTRIENTS.map((nutrient) => [nutrient.key, false]),
+		) as Record<NutrientKey, boolean>,
+	);
 
 	const allFoods = useMemo(() => {
 		const breakfast = foodsByMeal[`${patientId}:breakfast`] ?? [];
@@ -43,11 +77,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 			portions: food.portions ?? 1,
 		})),
 	);
-	/*
-	const foodKey = allFoods
-		.map((food) => `${food.id}:${food.portions ?? 1}`)
-		.join("|");
-        */
+
+	// Track changes to foods and portions.
 	useEffect(() => {
 		const currentFoods = allFoods.map((food) => ({
 			id: food.id,
@@ -67,6 +98,7 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 		const changed = currentFoods.find((food) => {
 			const old = previous.find((item) => item.id === food.id);
+
 			return old && old.portions !== food.portions;
 		});
 
@@ -86,6 +118,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 		previousFoods.current = currentFoods;
 	}, [allFoods]);
+
+	// Calculate daily nutrient totals.
 	useEffect(() => {
 		let cancelled = false;
 
@@ -96,48 +130,59 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 				const details = await Promise.all(
 					allFoods.map((food) => getFoodDetails(food.fdcId)),
 				);
+
 				if (cancelled) return;
 
-				const totals = {
-					potassium: 0,
-					phosphorus: 0,
-					protein: 0,
-				};
+				const totals = { ...EMPTY_TOTALS };
 
-				let missing = false;
+				const missingByNutrient = Object.fromEntries(
+					NUTRIENTS.map((nutrient) => [nutrient.key, false]),
+				) as Record<NutrientKey, boolean>;
 
 				details.forEach((food, index) => {
 					const portions = allFoods[index].portions ?? 1;
-
 					const nutrients = food.foodNutrients ?? [];
 
-					const getNutrient = (id: number) =>
-						nutrients.find((item) => item.nutrient?.id === id)?.amount;
+					console.log(
+						"USDA nutrients:",
+						food.description,
+						nutrients.map((item) => ({
+							id: item.nutrient?.id,
+							name: item.nutrient?.name,
+							amount: item.amount,
+							unit: item.nutrient?.unitName,
+						})),
+					);
 
-					const potassium = getNutrient(1092);
-					const phosphorus = getNutrient(1091);
-					const protein = getNutrient(1003);
+					for (const nutrient of NUTRIENTS) {
+						const amount = nutrients.find(
+							(item) => item.nutrient?.id === nutrient.id,
+						)?.amount;
 
-					if (
-						potassium === undefined ||
-						phosphorus === undefined ||
-						protein === undefined
-					) {
-						missing = true;
+						if (amount === undefined) {
+							missingByNutrient[nutrient.key] = true;
+						} else {
+							totals[nutrient.key] += amount * portions;
+						}
 					}
-
-					totals.potassium += (potassium ?? 0) * portions;
-					totals.phosphorus += (phosphorus ?? 0) * portions;
-					totals.protein += (protein ?? 0) * portions;
 				});
 
 				setNutrientTotals(totals);
-				setHasMissingData(missing);
+				setMissingNutrients(missingByNutrient);
 			} catch (error) {
 				console.error("Could not calculate nutrient totals:", error);
-				if (!cancelled) setHasMissingData(true);
+
+				if (!cancelled) {
+					setMissingNutrients(
+						Object.fromEntries(
+							NUTRIENTS.map((nutrient) => [nutrient.key, true]),
+						) as Record<NutrientKey, boolean>,
+					);
+				}
 			} finally {
-				if (!cancelled) setLoading(false);
+				if (!cancelled) {
+					setLoading(false);
+				}
 			}
 		}
 
@@ -154,20 +199,20 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	const patientLimits = getPatientLimits(patient);
 
-	const nutrients = [
-		{
-			key: "potassium" as const,
-			label: "Potassium",
-		},
-		{
-			key: "phosphorus" as const,
-			label: "Phosphorus",
-		},
-		{
-			key: "protein" as const,
-			label: "Protein",
-		},
-	];
+	// Display only nutrients with configured daily limits.
+	const dailyNutrients = NUTRIENTS.filter((nutrient) => {
+		const limit = findLimit(
+			patientLimits.limits,
+			nutrient.key as Parameters<typeof findLimit>[1],
+			"day",
+		);
+
+		const hasLimit = limit?.max !== undefined || limit?.min !== undefined;
+
+		const hasData = !missingNutrients[nutrient.key];
+
+		return hasLimit && hasData;
+	});
 
 	return (
 		<div className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-sm">
@@ -179,57 +224,91 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 				</p>
 			)}
 
-			{nutrients.map(({ key, label }) => {
-				const limit = findLimit(patientLimits.limits, key, "day");
+			{dailyNutrients.length === 0 && (
+				<p className="text-sm text-muted-foreground">
+					No daily nutrient limits configured for this patient.
+				</p>
+			)}
 
-				if (!limit?.max) return null;
+			{dailyNutrients.map((nutrient) => {
+				const limit = findLimit(
+					patientLimits.limits,
+					nutrient.key as Parameters<typeof findLimit>[1],
+					"day",
+				);
 
-				const total = nutrientTotals[key];
-				const percentage = (total / limit.max) * 100;
+				const total = nutrientTotals[nutrient.key];
+				const isMissing = missingNutrients[nutrient.key];
 
-				const status = hasMissingData
-					? "incomplete"
-					: percentage < 80
-						? "safe"
-						: percentage <= 100
-							? "close"
-							: "broken";
+				const hasLimit = limit?.max !== undefined || limit?.min !== undefined;
+
+				const result = hasLimit
+					? evaluateDayLimit({
+							total: isMissing ? null : total,
+							min: limit?.min,
+							max: limit?.max,
+							dayFinished,
+						})
+					: null;
+
+				const percentage = result?.percentage ?? null;
+				const status = result?.status ?? "not-tracked";
+				const stillNeeded = result?.stillNeeded ?? 0;
 
 				return (
-					<div key={key} className="space-y-2">
+					<div key={nutrient.key} className="space-y-2">
 						<div className="flex items-center justify-between gap-2">
-							<h3 className="font-medium">{label}</h3>
+							<h3 className="font-medium">{nutrient.label}</h3>
 
-							<LimitStatusBadge
-								status={status}
-								percentage={hasMissingData ? null : percentage}
-							/>
+							{hasLimit && (
+								<LimitStatusBadge status={status} percentage={percentage} />
+							)}
 						</div>
 
 						<p className="text-sm">
-							{total.toFixed(1)} {limit.unit} of {limit.max} {limit.unit} max
+							{isMissing ? (
+								<span className="text-muted-foreground">Data unavailable</span>
+							) : (
+								<>
+									{total.toFixed(1)} {nutrient.unit}
+									{limit?.min !== undefined && limit?.max !== undefined
+										? ` / ${limit.min}–${limit.max} ${limit.unit}`
+										: limit?.max !== undefined
+											? ` / ${limit.max} ${limit.unit} max`
+											: limit?.min !== undefined
+												? ` / ${limit.min} ${limit.unit} min`
+												: " consumed"}
+								</>
+							)}
 						</p>
 
-						<LimitProgressBar
-							percentage={hasMissingData ? null : percentage}
-							status={status}
-							label={`${label} daily limit`}
-						/>
+						{!isMissing && stillNeeded > 0 && (
+							<p className="text-sm font-medium text-sky-800 dark:text-sky-200">
+								{stillNeeded.toFixed(1)} {limit?.unit} still needed
+							</p>
+						)}
 
-						<p className="text-xs text-muted-foreground">
-							Limit set by: {limit.maxSetBy ?? "Dietary constraints"}
-						</p>
+						{hasLimit && (
+							<LimitProgressBar
+								percentage={percentage}
+								status={status}
+								label={`${nutrient.label} daily limit`}
+							/>
+						)}
+
+						{hasLimit && (
+							<p className="text-xs text-muted-foreground">
+								Limit set by:{" "}
+								{limit?.maxSetBy ?? limit?.minSetBy ?? "Dietary constraints"}
+							</p>
+						)}
 					</div>
 				);
 			})}
 
-			<div className="space-y-1 border-t pt-3">
-				<h3 className="font-medium">Fluid</h3>
-				<LimitStatusBadge status="not-tracked" />
-			</div>
-
 			<div className="rounded-lg bg-muted p-3">
 				<h3 className="text-sm font-semibold">Last change</h3>
+
 				<p className="mt-1 text-sm text-muted-foreground">{lastChange}</p>
 			</div>
 		</div>

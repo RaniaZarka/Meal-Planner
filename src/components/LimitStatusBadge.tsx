@@ -4,7 +4,8 @@ export type LimitStatus =
 	| "close"
 	| "broken"
 	| "not-tracked"
-	| "incomplete";
+	| "incomplete"
+	| "needs-more";
 interface LimitStatusBadgeProps {
 	status: LimitStatus;
 	percentage?: number | null;
@@ -18,6 +19,8 @@ const statusStyles: Record<LimitStatus, string> = {
 	"not-tracked": "border-border bg-muted text-muted-foreground",
 	incomplete:
 		"border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-200",
+	"needs-more":
+		"border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200",
 };
 const statusLabels: Record<LimitStatus, string> = {
 	safe: "Safe",
@@ -25,6 +28,7 @@ const statusLabels: Record<LimitStatus, string> = {
 	broken: "Broken",
 	"not-tracked": "Not tracked",
 	incomplete: "Incomplete",
+	"needs-more": "Needs more",
 };
 export function LimitStatusBadge({
 	status,

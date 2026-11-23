@@ -10,5 +10,5 @@ export const NUTRIENT_IDS: Record<Nutrient, number> = {
 	phosphorus: 1091,
 	calcium: 1087,
 	energy: 1008,
-	fluid: -1, // USDA has no fluid nutrient; always shown as "Not tracked".
+	fluid: 1051, // USDA "Water", in grams. 1 g of water = 1 ml.
 };
