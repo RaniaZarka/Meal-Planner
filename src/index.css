@@ -245,3 +245,83 @@ code {
     @apply font-sans;
 	}
 }
+
+@page {
+	size: A4;
+	margin: 14mm;
+}
+
+@media print {
+	html,
+	body,
+	#root {
+		background: #fff !important;
+	}
+
+	body {
+		margin: 0 !important;
+	}
+
+	#root > :not(:first-child) {
+		display: none !important;
+	}
+
+	#root > :first-child {
+		min-height: 0 !important;
+		background: #fff !important;
+	}
+
+	#root > :first-child > main {
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+
+	.patient-day-page {
+		--background: #fff;
+		--foreground: #000;
+		--card: #fff;
+		--muted: #f3f4f6;
+		--muted-foreground: #444;
+		--border: #ccc;
+		color: #000 !important;
+	}
+
+	.patient-day-page a,
+	.patient-day-page button {
+		display: none !important;
+	}
+
+	.patient-day-layout {
+		display: block !important;
+		margin-top: 1rem !important;
+	}
+
+	.patient-day-meals {
+		margin-bottom: 1rem;
+	}
+
+	.patient-day-meal-card {
+		break-inside: avoid;
+		page-break-inside: avoid;
+		box-shadow: none !important;
+	}
+
+	.patient-day-review [class*="overflow-x-auto"] {
+		overflow: visible !important;
+	}
+
+	.patient-day-review table {
+		width: 100% !important;
+		border-collapse: collapse;
+	}
+
+	.patient-day-review tr {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	.patient-day-page .shadow-sm {
+		box-shadow: none !important;
+	}
+}
