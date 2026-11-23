@@ -49,11 +49,6 @@ export function LimitProgressBar({
 					style={{ width: `${width}%` }}
 				/>
 			</div>
-			<p className="text-xs text-muted-foreground">
-				{status === "needs-more"
-					? `${percentage.toFixed(1)}% of minimum reached`
-					: `${percentage.toFixed(1)}% of limit used${percentage > 100 ? " · Limit exceeded" : ""}`}
-			</p>
 		</div>
 	);
 }
