@@ -19,20 +19,6 @@ code {
 		monospace;
 }
 
-/* Bigger text on every page. Each Tailwind size is a few px larger than the
-   default (text-xs is 18px instead of 12px, text-sm is 20px instead of 14px). */
-@theme {
-	--text-xs: 1.125rem;
-	--text-sm: 1.25rem;
-	--text-base: 1.375rem;
-	--text-lg: 1.5rem;
-	--text-xl: 1.75rem;
-	--text-2xl: 2rem;
-	--text-3xl: 2.25rem;
-	--text-4xl: 2.5rem;
-	--text-5xl: 3rem;
-}
-
 @theme inline {
 	--font-heading:
 		var(--font-sans);
@@ -257,5 +243,85 @@ code {
 	}
   html {
     @apply font-sans;
+	}
+}
+
+@page {
+	size: A4;
+	margin: 14mm;
+}
+
+@media print {
+	html,
+	body,
+	#root {
+		background: #fff !important;
+	}
+
+	body {
+		margin: 0 !important;
+	}
+
+	#root > :not(:first-child) {
+		display: none !important;
+	}
+
+	#root > :first-child {
+		min-height: 0 !important;
+		background: #fff !important;
+	}
+
+	#root > :first-child > main {
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+
+	.patient-day-page {
+		--background: #fff;
+		--foreground: #000;
+		--card: #fff;
+		--muted: #f3f4f6;
+		--muted-foreground: #444;
+		--border: #ccc;
+		color: #000 !important;
+	}
+
+	.patient-day-page a,
+	.patient-day-page button {
+		display: none !important;
+	}
+
+	.patient-day-layout {
+		display: block !important;
+		margin-top: 1rem !important;
+	}
+
+	.patient-day-meals {
+		margin-bottom: 1rem;
+	}
+
+	.patient-day-meal-card {
+		break-inside: avoid;
+		page-break-inside: avoid;
+		box-shadow: none !important;
+	}
+
+	.patient-day-review [class*="overflow-x-auto"] {
+		overflow: visible !important;
+	}
+
+	.patient-day-review table {
+		width: 100% !important;
+		border-collapse: collapse;
+	}
+
+	.patient-day-review tr {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	.patient-day-page .shadow-sm {
+		box-shadow: none !important;
 	}
 }

@@ -1,4 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
 import { type Food, getFoodDetails } from "@/lib/api";
 import {
@@ -16,8 +17,8 @@ interface FoodWarningsProps {
 	patientId: string;
 	mealId: string;
 	food: Food;
-	// True when this food is already in the meal (so it must not be counted twice)
 	isInMeal: boolean;
+	renderActions?: (warnings: string[], isLoading: boolean) => ReactNode;
 }
 
 type FoodWarning = {
@@ -29,18 +30,16 @@ type FoodWarning = {
 const formatAmount = (value: number) =>
 	Number.isInteger(value) ? String(value) : value.toFixed(1);
 
-// Task 21: red warning at the top of the food check page. It says what caused
-// it: which nutrient, which condition, or which allergy word.
 export function FoodWarnings({
 	patientId,
 	mealId,
 	food,
 	isInMeal,
+	renderActions,
 }: FoodWarningsProps) {
 	const patient = usePatientStore((state) => state.getPatient(patientId));
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
 
-	// Every food already in this patient's day
 	const dayEntries = MEALS.flatMap(
 		(meal) => foodsByMeal[`${patientId}:${meal.id}`] ?? [],
 	);
@@ -66,7 +65,6 @@ export function FoodWarnings({
 
 	const warnings: FoodWarning[] = [];
 
-	// 1. Allergies: which allergy and which word matched
 	for (const flag of checkFoodAllergies(food, patient.allergies)) {
 		warnings.push({
 			id: `allergy-${flag.key}`,
@@ -75,7 +73,6 @@ export function FoodWarnings({
 		});
 	}
 
-	// 2. Limits: carbs are checked for this meal, the rest for the whole day
 	if (!dayFoods.isLoading) {
 		const detailsById = new Map<number, Food>(
 			dayFoods.foods.map((item) => [item.fdcId, item]),
@@ -96,7 +93,7 @@ export function FoodWarnings({
 		const allDayEntries = [...dayEntries, ...extra];
 
 		for (const limit of getPatientLimits(patient).limits) {
-			if (limit.nutrient === "fluid" || limit.max === undefined) {
+			if (limit.max === undefined) {
 				continue;
 			}
 
@@ -107,7 +104,6 @@ export function FoodWarnings({
 				limit.nutrient,
 			);
 
-			// A missing value is never counted as 0. Showing it is Task 20.
 			if (missingFoods.length > 0 || total <= limit.max) {
 				continue;
 			}
@@ -122,33 +118,41 @@ export function FoodWarnings({
 		}
 	}
 
+	const actions = renderActions?.(
+		warnings.map(({ title, detail }) => `${title}: ${detail}`),
+		dayFoods.isLoading,
+	);
+
 	if (warnings.length === 0) {
-		return null;
+		return actions ?? null;
 	}
 
 	return (
-		<div
-			role="alert"
-			className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 sm:p-5"
-		>
-			<h2 className="font-semibold">
-				{warnings.length === 1
-					? "Warning: check this food before adding it"
-					: `${warnings.length} warnings: check this food before adding it`}
-			</h2>
+		<>
+			<div
+				role="alert"
+				className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 sm:p-5"
+			>
+				<h2 className="font-semibold">
+					{warnings.length === 1
+						? "Warning: check this food before adding it"
+						: `${warnings.length} warnings: check this food before adding it`}
+				</h2>
 
-			<ul className="mt-3 flex flex-col gap-3">
-				{warnings.map((warning) => (
-					<li key={warning.id}>
-						<p className="text-sm font-medium">{warning.title}</p>
-						<p className="text-sm">{warning.detail}</p>
-					</li>
-				))}
-			</ul>
+				<ul className="mt-3 flex flex-col gap-3">
+					{warnings.map((warning) => (
+						<li key={warning.id}>
+							<p className="text-sm font-medium">{warning.title}</p>
+							<p className="text-sm">{warning.detail}</p>
+						</li>
+					))}
+				</ul>
 
-			<p className="mt-3 text-xs text-red-800">
-				You decide what to do. You can still add this food.
-			</p>
-		</div>
+				<p className="mt-3 text-xs text-red-800">
+					You decide what to do. You can still add this food.
+				</p>
+			</div>
+			{actions}
+		</>
 	);
 }

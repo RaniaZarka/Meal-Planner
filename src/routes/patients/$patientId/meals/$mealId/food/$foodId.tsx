@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { FoodWarnings } from "@/components/FoodWarnings";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
 import { getNutrientAmount } from "@/lib/dayReview";
@@ -22,15 +24,13 @@ function FoodCheckPage() {
 	const { addFood, getFoods } = useMealStore();
 	const mealFoods = getFoods(patientId, mealId);
 
-	// If this food is already in the meal, show its nutrients at the amount
-	// already added. Otherwise show the plain 100 g (1 portion) amount.
 	const existingEntry = mealFoods.find(
 		(entry) => entry.fdcId === Number(foodId),
 	);
 	const portions = existingEntry?.portions ?? 1;
 
 	const foodQuery = useQuery({
-		queryKey: ["foodDetails", foodId],
+		queryKey: ["foodDetails", Number(foodId)],
 		queryFn: () => getFoodDetails(Number(foodId)),
 	});
 
@@ -62,9 +62,6 @@ function FoodCheckPage() {
 	}
 
 	const food = foodQuery.data;
-
-	// Only the nutrients this patient's conditions actually track, so the
-	// list stays relevant instead of dumping every USDA nutrient.
 	const trackedNutrients = Array.from(
 		new Set(getPatientLimits(patient).limits.map((limit) => limit.nutrient)),
 	).filter((nutrient): nutrient is Nutrient => NUTRIENT_IDS[nutrient] > 0);
@@ -78,8 +75,8 @@ function FoodCheckPage() {
 		};
 	});
 
-	const handleAddToMeal = () => {
-		addFood(patientId, mealId, food);
+	const handleAddToMeal = (acceptedWarnings: string[]) => {
+		addFood(patientId, mealId, food, acceptedWarnings);
 		navigate({
 			to: "/patients/$patientId/meals/$mealId",
 			params: { patientId, mealId },
@@ -88,13 +85,24 @@ function FoodCheckPage() {
 
 	return (
 		<div className="w-full">
-			<Link
-				to="/patients/$patientId/meals/$mealId"
-				params={{ patientId, mealId }}
-				className="text-sm font-medium text-primary hover:underline"
-			>
-				← Back to meal
-			</Link>
+			<Breadcrumb
+				items={[
+					{ label: "Patients", link: { to: "/" } },
+					{
+						label: "Patient Profile",
+						link: { to: "/patients/$patientId", params: { patientId } },
+					},
+					{
+						label: "Meal Plan",
+						link: {
+							to: "/patients/$patientId/meals/$mealId",
+							params: { patientId, mealId },
+						},
+					},
+					{ label: "Food Details" },
+				]}
+			/>
+
 			<div className="mt-5">
 				<p className="text-sm font-medium text-muted-foreground">
 					Food details
@@ -103,6 +111,7 @@ function FoodCheckPage() {
 					Food Check
 				</h1>
 			</div>
+
 			<p className="mt-2 text-muted-foreground">
 				{food.description} — nutrients for {portions * 100} g ({portions}{" "}
 				portion{portions === 1 ? "" : "s"})
@@ -125,19 +134,41 @@ function FoodCheckPage() {
 					))}
 				</ul>
 
-				<div className="flex flex-wrap gap-3">
-					{!existingEntry && (
-						<Button onClick={handleAddToMeal}>Add to meal</Button>
-					)}
+				<FoodWarnings
+					patientId={patientId}
+					mealId={mealId}
+					food={food}
+					isInMeal={Boolean(existingEntry)}
+					renderActions={(warnings, isLoading) => {
+						const hasWarnings = warnings.length > 0;
+						const backLabel = existingEntry
+							? "Back"
+							: hasWarnings
+								? "Pick another food"
+								: "Cancel";
 
-					<Link
-						to="/patients/$patientId/meals/$mealId"
-						params={{ patientId, mealId }}
-						className="inline-flex items-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-					>
-						{existingEntry ? "Back" : "Cancel"}
-					</Link>
-				</div>
+						return (
+							<div className="flex flex-wrap gap-3">
+								{!existingEntry && (
+									<Button
+										disabled={isLoading}
+										onClick={() => handleAddToMeal(warnings)}
+									>
+										{hasWarnings ? "Add anyway" : "Add to meal"}
+									</Button>
+								)}
+
+								<Link
+									to="/patients/$patientId/meals/$mealId"
+									params={{ patientId, mealId }}
+									className="inline-flex items-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+								>
+									{backLabel}
+								</Link>
+							</div>
+						);
+					}}
+				/>
 			</div>
 		</div>
 	);

@@ -1,9 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import { ClashWarning } from "@/components/ClashWarning";
-import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import { findClashes } from "@/lib/clashes";
+import {
+	MEDICAL_CONDITIONS,
+	normalizeMedicalConditions,
+	validateMedicalConditions,
+} from "@/lib/medicalConditions";
 import { getPatientLimits } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { usePatientStore } from "@/stores/patientStore";
@@ -11,15 +16,6 @@ import { usePatientStore } from "@/stores/patientStore";
 export const Route = createFileRoute("/patients/$patientId/")({
 	component: PatientProfilePage,
 });
-
-const MEDICAL_CONDITIONS = [
-	"Type 2 diabetes",
-	"Type 1 diabetes",
-	"High blood pressure",
-	"Heart failure",
-	"Kidney disease stage 3",
-	"Kidney disease stage 4",
-];
 
 const ALLERGIES = [
 	"Peanut",
@@ -58,7 +54,7 @@ function PatientProfilePage() {
 		setLastName(patient.lastName ?? "");
 		setAge(patient.age !== undefined ? String(patient.age) : "");
 		setWeight(String(patient.weight));
-		setConditions(patient.conditions);
+		setConditions(normalizeMedicalConditions(patient.conditions));
 		setAllergies(patient.allergies);
 	}, [patient]);
 
@@ -69,7 +65,7 @@ function PatientProfilePage() {
 		setLastName(patient.lastName ?? "");
 		setAge(patient.age !== undefined ? String(patient.age) : "");
 		setWeight(String(patient.weight));
-		setConditions(patient.conditions);
+		setConditions(normalizeMedicalConditions(patient.conditions));
 		setAllergies(patient.allergies);
 		setError("");
 		setIsEditing(false);
@@ -108,6 +104,12 @@ function PatientProfilePage() {
 			patientWeight <= 0
 		) {
 			setError("Please enter a valid weight greater than 0.");
+			return;
+		}
+
+		const conditionError = validateMedicalConditions(conditions);
+		if (conditionError) {
+			setError(conditionError);
 			return;
 		}
 
@@ -151,12 +153,25 @@ function PatientProfilePage() {
 	return (
 		<div>
 			<div className="w-full">
-				<Link
-					to="/"
-					className="text-sm font-medium text-primary hover:underline"
-				>
-					← Back to Patient List
-				</Link>
+				<Breadcrumb
+					items={
+						isEditing
+							? [
+									{ label: "Patients", link: { to: "/" } },
+									{
+										label: "Patient Profile",
+										link: { to: "/patients/$patientId", params: { patientId } },
+										// Edit is the same page, so leave edit mode like Cancel does
+										onClick: handleCancel,
+									},
+									{ label: "Edit Patient" },
+								]
+							: [
+									{ label: "Patients", link: { to: "/" } },
+									{ label: "Patient Profile" },
+								]
+					}
+				/>
 
 				<div className="mt-5 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
 					<div className="flex flex-wrap items-start justify-between gap-4">
@@ -169,7 +184,7 @@ function PatientProfilePage() {
 								{getPatientFullName(patient)}
 							</h1>
 
-							<p className="mt-2 text-base text-muted-foreground">
+							<p className="mt-2 text-sm text-muted-foreground">
 								Patient ID: {patient.id}
 							</p>
 						</div>
@@ -198,7 +213,7 @@ function PatientProfilePage() {
 									params={{ patientId }}
 									className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700"
 								>
-									Open Patient Day
+									Patient Day
 								</Link>
 							</div>
 						)}
@@ -220,7 +235,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="firstName"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										First Name <span className="text-destructive">*</span>
 									</label>
@@ -239,7 +254,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="lastName"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										Last Name <span className="text-destructive">*</span>
 									</label>
@@ -258,7 +273,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="age"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										Age (years) <span className="text-destructive">*</span>
 									</label>
@@ -281,7 +296,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="weight"
-										className="mb-2 block text-base font-semibold text-foreground"
+										className="mb-2 block text-sm font-medium text-foreground"
 									>
 										Weight (kg) <span className="text-destructive">*</span>
 									</label>
@@ -306,7 +321,9 @@ function PatientProfilePage() {
 									label="Medical Conditions"
 									options={MEDICAL_CONDITIONS}
 									selectedValues={conditions}
-									onChange={setConditions}
+									onChange={(values) =>
+										setConditions(normalizeMedicalConditions(values))
+									}
 									placeholder="Select medical conditions"
 								/>
 
@@ -341,9 +358,7 @@ function PatientProfilePage() {
 						<div className="mt-6">
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
-										Age
-									</p>
+									<p className="text-sm text-muted-foreground">Age</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
 										{patient.age !== undefined
 											? `${patient.age} years`
@@ -352,16 +367,14 @@ function PatientProfilePage() {
 								</div>
 
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
-										Weight
-									</p>
+									<p className="text-sm text-muted-foreground">Weight</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
 										{patient.weight} kg
 									</p>
 								</div>
 
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
+									<p className="text-sm text-muted-foreground">
 										Medical Conditions
 									</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
@@ -372,9 +385,7 @@ function PatientProfilePage() {
 								</div>
 
 								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
-									<p className="text-base font-semibold text-muted-foreground">
-										Allergies
-									</p>
+									<p className="text-sm text-muted-foreground">Allergies</p>
 									<p className="mt-2 text-lg font-semibold text-foreground">
 										{patient.allergies.length > 0
 											? patient.allergies.join(", ")
@@ -392,7 +403,7 @@ function PatientProfilePage() {
 				)}
 				{!isEditing && (
 					<div className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
-						<h2 className="mb-6 text-2xl font-bold text-foreground">
+						<h2 className="mb-6 text-xl font-semibold text-gray-900">
 							Nutrient Limits
 						</h2>
 
@@ -406,7 +417,7 @@ function PatientProfilePage() {
 
 								return (
 									<div key={scope}>
-										<p className="mb-2 text-base font-semibold text-muted-foreground">
+										<p className="mb-2 text-sm font-medium text-gray-500">
 											Per {scope}
 										</p>
 
@@ -434,11 +445,6 @@ function PatientProfilePage() {
 									</div>
 								);
 							})}
-
-							<div className="flex items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm">
-								<span className="text-gray-900">Fluid</span>
-								<LimitStatusBadge status="not-tracked" />
-							</div>
 						</div>
 					</div>
 				)}
