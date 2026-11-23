@@ -6,6 +6,9 @@ export type Patient = {
 	weight: number;
 	conditions: string[];
 	allergies: string[];
+	// A dietitian's manual decision for a nutrient+scope, keyed by
+	// `${nutrient}:${scope}` (see lib/patientLimits.ts's overrideKey).
+	limitOverrides?: Record<string, { min?: number; max?: number }>;
 };
 
 export const patients: Patient[] = [
