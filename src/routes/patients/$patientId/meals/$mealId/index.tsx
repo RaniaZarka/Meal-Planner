@@ -97,9 +97,15 @@ function MealBuilderPage() {
 
 			{/* Columns: day limits on the left, meals on the right */}
 			<div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-				<DayLimitsPanel patientId={patientId} />
+				<div className="space-y-3">
+					<h2 className="text-lg font-semibold text-foreground">Day Limits</h2>
+
+					<DayLimitsPanel patientId={patientId} />
+				</div>
 
 				<div className="space-y-3 lg:col-span-2">
+					<h2 className="text-lg font-semibold text-foreground">Meals</h2>
+
 					{MEALS.map((meal) => (
 						<MealCard
 							key={meal.id}
