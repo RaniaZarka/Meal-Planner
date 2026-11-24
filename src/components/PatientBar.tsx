@@ -10,9 +10,9 @@ interface PatientBarProps {
 // Used on the meal planner and patient day pages.
 export function PatientBar({ patient }: PatientBarProps) {
 	return (
-		<div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+		<div className="green-banner flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border px-4 py-3 shadow-sm">
 			<div>
-				<p className="text-base font-semibold text-foreground">
+				<p className="text-base font-semibold text-primary">
 					{getPatientFullName(patient)}
 				</p>
 				{patient.age !== undefined && (

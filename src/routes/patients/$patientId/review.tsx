@@ -30,7 +30,7 @@ function DayReviewPage() {
 		<div className="w-full space-y-6">
 			<Breadcrumb
 				items={[
-					{ label: "Patients", link: { to: "/" } },
+					{ label: "Home page", link: { to: "/" } },
 					{
 						label: "Patient Profile",
 						link: { to: "/patients/$patientId", params: { patientId } },
@@ -48,7 +48,10 @@ function DayReviewPage() {
 					Day review
 				</h1>
 				<p className="mt-2 text-sm text-muted-foreground">
-					{getPatientFullName(patient)} · where every limit ended up today
+					<span className="font-semibold text-primary">
+						{getPatientFullName(patient)}
+					</span>{" "}
+					· where every limit ended up today
 				</p>
 			</div>
 
