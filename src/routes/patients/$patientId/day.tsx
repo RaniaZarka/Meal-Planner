@@ -9,11 +9,19 @@ import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
+type MealId = "breakfast" | "lunch" | "dinner";
+
+const MEAL_IDS: MealId[] = ["breakfast", "lunch", "dinner"];
+
 export const Route = createFileRoute("/patients/$patientId/day")({
 	component: PatientDayPage,
+	// "?fromMeal=lunch" is set when the user came from the meal planner,
+	// so the breadcrumb can show "Plan Meals" and link back to that meal
+	validateSearch: (search: Record<string, unknown>): { fromMeal?: MealId } =>
+		MEAL_IDS.includes(search.fromMeal as MealId)
+			? { fromMeal: search.fromMeal as MealId }
+			: {},
 });
-
-type MealId = "breakfast" | "lunch" | "dinner";
 
 // Link from a meal card to that meal in the meal planner
 function MealLink({
@@ -38,6 +46,7 @@ function MealLink({
 
 function PatientDayPage() {
 	const { patientId } = Route.useParams({});
+	const { fromMeal } = Route.useSearch();
 
 	const patient = usePatientStore((state) =>
 		state.patients.find((item) => item.id === patientId),
@@ -109,11 +118,23 @@ function PatientDayPage() {
 			<div className="print:hidden">
 				<Breadcrumb
 					items={[
-						{ label: "Patients", link: { to: "/" } },
+						{ label: "Home page", link: { to: "/" } },
 						{
 							label: "Patient Profile",
 							link: { to: "/patients/$patientId", params: { patientId } },
 						},
+						// Only when the user came here from the meal planner
+						...(fromMeal
+							? [
+									{
+										label: "Plan Meals",
+										link: {
+											to: "/patients/$patientId/meals/$mealId" as const,
+											params: { patientId, mealId: fromMeal },
+										},
+									},
+								]
+							: []),
 						{ label: "Patient Day" },
 					]}
 				/>

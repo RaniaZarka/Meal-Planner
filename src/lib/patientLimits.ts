@@ -1,10 +1,24 @@
 import { dietaryConstraints } from "./constraints";
 
+// A dietitian's manual decision for one nutrient+scope, overriding whatever
+// the patient's conditions would otherwise compute (for example, resolving
+// a clash between two conditions).
+export interface LimitOverride {
+	min?: number;
+	max?: number;
+}
+
+// Key used to store/look up a LimitOverride for a given nutrient+scope.
+export function overrideKey(nutrient: string, scope: string): string {
+	return `${nutrient}:${scope}`;
+}
+
 // Only the fields this function needs, so it works with the existing
 // Patient type from src/data/patients.ts without changing it.
 export interface PatientInput {
 	weight: number;
 	conditions: string[];
+	limitOverrides?: Record<string, LimitOverride>;
 }
 
 export type Nutrient =
@@ -130,6 +144,21 @@ export function getPatientLimits(patient: PatientInput): PatientLimits {
 				}
 			}
 		}
+	}
+
+	// A dietitian's override fully replaces the computed min/max for that
+	// nutrient+scope, so it applies everywhere this limit is used.
+	for (const limit of limits) {
+		const override =
+			patient.limitOverrides?.[overrideKey(limit.nutrient, limit.scope)];
+		if (!override) {
+			continue;
+		}
+
+		limit.max = override.max;
+		limit.maxSetBy = override.max !== undefined ? "Dietitian" : undefined;
+		limit.min = override.min;
+		limit.minSetBy = override.min !== undefined ? "Dietitian" : undefined;
 	}
 
 	return { limits, unrecognisedConditions };

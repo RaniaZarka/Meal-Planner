@@ -40,8 +40,16 @@ export function LimitStatusBadge({
 		percentage !== undefined &&
 		percentage !== null &&
 		Number.isFinite(percentage);
+
+	// For "needs-more", percentage is how much of the minimum has been
+	// reached. Show how much is still left to get there instead.
+	const displayPercentage =
+		showPercentage && status === "needs-more"
+			? 100 - (percentage as number)
+			: percentage;
+
 	const label = showPercentage
-		? `${statusLabels[status]} · ${Math.round(percentage)}%`
+		? `${statusLabels[status]} · ${Math.round(displayPercentage as number)}%`
 		: statusLabels[status];
 	return (
 		<Badge

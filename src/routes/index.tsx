@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Search, Trash2, Users } from "lucide-react";
 import { useState } from "react";
+import { AppLogo } from "@/components/AppLogo";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { getPatientFullName } from "@/lib/patientName";
 import { usePatientStore } from "../stores/patientStore";
 export const Route = createFileRoute("/")({
@@ -22,27 +24,39 @@ function HomePage() {
 		);
 	});
 
-	function handleDelete(patientId: string, patientName: string) {
-		const confirmed = window.confirm(
-			`Are you sure you want to delete ${patientName}? This action cannot be undone.`,
-		);
+	// The patient waiting for a yes/no in the delete dialog
+	const [patientToDelete, setPatientToDelete] = useState<{
+		id: string;
+		name: string;
+	} | null>(null);
 
-		if (confirmed) {
-			deletePatient(patientId);
-		}
+	function handleDelete(patientId: string, patientName: string) {
+		setPatientToDelete({ id: patientId, name: patientName });
 	}
 
 	return (
 		<div className="space-y-8">
+			<ConfirmDialog
+				open={patientToDelete !== null}
+				title="Delete patient?"
+				message={`Are you sure you want to delete ${patientToDelete?.name ?? "this patient"}? This action cannot be undone.`}
+				confirmLabel="Delete patient"
+				onConfirm={() => {
+					if (patientToDelete) deletePatient(patientToDelete.id);
+					setPatientToDelete(null);
+				}}
+				onCancel={() => setPatientToDelete(null)}
+			/>
+
 			{/* Home page header */}
 			<div>
-				<h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-					Clinical Meal Planner
+				<h1>
+					<AppLogo />
 				</h1>
 
-				<p className="mt-3 text-base text-muted-foreground">
+				{/* 	<p className="mt-3 text-base text-muted-foreground">
 					Welcome! Manage your patients and their meal plans.
-				</p>
+				</p> */}
 			</div>
 
 			{/* Patient list header */}
@@ -52,9 +66,9 @@ function HomePage() {
 						Patient List
 					</h2>
 
-					<p className="mt-1 text-sm text-muted-foreground">
+					{/* <p className="mt-1 text-sm text-muted-foreground">
 						View and manage your patient profiles.
-					</p>
+					</p> */}
 				</div>
 
 				<div className="flex flex-col items-start gap-2 sm:items-end">
@@ -76,30 +90,30 @@ function HomePage() {
 			</div>
 
 			{/* Patient search */}
-			<div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-				<label
+			{/* <div className="rounded-xl border border-border bg-card p-4 shadow-sm"> */}
+			{/* 	<label
 					htmlFor="patient-search"
 					className="mb-2 block text-sm font-medium text-foreground"
 				>
 					Search Patient
-				</label>
+				</label> */}
 
-				<div className="relative">
-					<Search
-						size={18}
-						className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-					/>
+			<div className="relative">
+				<Search
+					size={18}
+					className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+				/>
 
-					<input
-						id="patient-search"
-						type="search"
-						value={searchTerm}
-						onChange={(e) => setSearchTerm(e.target.value)}
-						placeholder="Search patients by name or ID..."
-						className="w-full rounded-lg border border-input bg-background py-3 pl-10 pr-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
-					/>
-				</div>
+				<input
+					id="patient-search"
+					type="search"
+					value={searchTerm}
+					onChange={(e) => setSearchTerm(e.target.value)}
+					placeholder="Search patients by name or ID..."
+					className="w-full rounded-lg border border-input bg-background py-3 pl-10 pr-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+				/>
 			</div>
+			{/* </div> */}
 			{/* Patient cards */}
 			{filteredPatients.length === 0 ? (
 				<div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">

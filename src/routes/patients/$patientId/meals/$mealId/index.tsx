@@ -1,16 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import {
+	ChevronDown,
+	ChevronRight,
+	CircleCheck,
+	Clock,
+	Search,
+	X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
+import { FoodWarningsBanner, useFoodWarnings } from "@/components/FoodWarnings";
 import { MealLimitsPanel } from "@/components/MealLimitsPanel";
 import { PatientBar } from "@/components/PatientBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
-import { searchFoods } from "@/lib/api";
+import { type Food, getFoodDetails, searchFoods } from "@/lib/api";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -71,7 +79,7 @@ function MealBuilderPage() {
 		<div className="w-full">
 			<Breadcrumb
 				items={[
-					{ label: "Patients", link: { to: "/" } },
+					{ label: "Home page", link: { to: "/" } },
 					{
 						label: "Patient Profile",
 						link: { to: "/patients/$patientId", params: { patientId } },
@@ -84,21 +92,51 @@ function MealBuilderPage() {
 				<PatientBar patient={patient} />
 			</div>
 
-			{/* Title */}
-			<div className="mt-4">
-				<h1 className="text-2xl font-bold tracking-tight text-foreground">
-					Meal Planner
-				</h1>
-				<p className="mt-1 text-sm text-muted-foreground">
-					{dayFinished ? "Day completed" : "Day not finished"}
-				</p>
+			{/* Title, with the Patient Day button at the right end */}
+			<div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<h1 className="text-2xl font-bold tracking-tight text-foreground">
+						Meal Planner
+					</h1>
+					{/* Day status pill: amber while planning, green when done.
+					    Not red, because red means a broken limit in this app. */}
+					<p
+						className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${
+							dayFinished
+								? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"
+								: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+						}`}
+					>
+						{dayFinished ? (
+							<CircleCheck className="size-4" aria-hidden="true" />
+						) : (
+							<Clock className="size-4" aria-hidden="true" />
+						)}
+						{dayFinished ? "Day completed" : "Day not finished"}
+					</p>
+				</div>
+
+				<Link
+					to="/patients/$patientId/day"
+					params={{ patientId }}
+					search={{ fromMeal: selectedMeal }}
+					className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					Patient Day
+				</Link>
 			</div>
 
 			{/* Columns: day limits on the left, meals on the right */}
 			<div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-				<DayLimitsPanel patientId={patientId} />
+				<div className="space-y-3">
+					<h2 className="text-lg font-semibold text-foreground">Day Limits</h2>
+
+					<DayLimitsPanel patientId={patientId} />
+				</div>
 
 				<div className="space-y-3 lg:col-span-2">
+					<h2 className="text-lg font-semibold text-foreground">Meals</h2>
+
 					{MEALS.map((meal) => (
 						<MealCard
 							key={meal.id}
@@ -149,6 +187,53 @@ function MealCard({
 	// Each meal has its own search box
 	const [searchTerm, setSearchTerm] = useState("");
 	const [debouncedTerm, setDebouncedTerm] = useState("");
+	const [pendingFoodId, setPendingFoodId] = useState<number | null>(null);
+
+	const pendingFoodQuery = useQuery({
+		queryKey: ["foodDetails", pendingFoodId],
+		queryFn: () =>
+			pendingFoodId === null
+				? Promise.reject(new Error("No food selected"))
+				: getFoodDetails(pendingFoodId),
+		enabled: pendingFoodId !== null,
+	});
+
+	const pendingWarnings = useFoodWarnings({
+		patientId,
+		mealId,
+		food: pendingFoodQuery.data,
+		isInMeal: false,
+	});
+
+	const pendingReady =
+		pendingFoodId !== null &&
+		!pendingFoodQuery.isPending &&
+		!pendingFoodQuery.isError &&
+		pendingFoodQuery.data !== undefined &&
+		!pendingWarnings.isLoading;
+
+	// Nothing wrong with this food: add it right away, no confirmation needed.
+	useEffect(() => {
+		if (!pendingReady || pendingWarnings.warnings.length > 0) {
+			return;
+		}
+
+		addFood(patientId, mealId, pendingFoodQuery.data as Food, []);
+		setPendingFoodId(null);
+		setSearchTerm("");
+		navigate({
+			to: "/patients/$patientId/meals/$mealId",
+			params: { patientId, mealId },
+		});
+	}, [
+		pendingReady,
+		pendingWarnings.warnings.length,
+		pendingFoodQuery.data,
+		patientId,
+		mealId,
+		addFood,
+		navigate,
+	]);
 
 	useEffect(() => {
 		const timeoutId = setTimeout(() => {
@@ -227,7 +312,52 @@ function MealCard({
 			{isSearchable && !isFetching && !isError && foods?.length === 0 && (
 				<p className="text-sm text-muted-foreground">No foods found.</p>
 			)}
+			{pendingFoodId !== null &&
+				(pendingFoodQuery.isPending || pendingWarnings.isLoading ? (
+					<p role="status" className="text-sm text-muted-foreground">
+						Checking food…
+					</p>
+				) : pendingFoodQuery.isError ? (
+					<div className="space-y-2 rounded-lg border border-border p-3">
+						<p role="alert">
+							Couldn't check this food. Try selecting it again.
+						</p>
+						<Button variant="outline" onClick={() => setPendingFoodId(null)}>
+							Pick another food
+						</Button>
+					</div>
+				) : pendingWarnings.warnings.length > 0 ? (
+					<div className="space-y-2 rounded-lg border border-border p-3">
+						<FoodWarningsBanner warnings={pendingWarnings.warnings} />
 
+						<div className="flex flex-wrap gap-3">
+							<Button
+								onClick={() => {
+									addFood(
+										patientId,
+										mealId,
+										pendingFoodQuery.data as Food,
+										pendingWarnings.warnings.map(
+											({ title, detail }) => `${title}: ${detail}`,
+										),
+									);
+									setPendingFoodId(null);
+									setSearchTerm("");
+									navigate({
+										to: "/patients/$patientId/meals/$mealId",
+										params: { patientId, mealId },
+									});
+								}}
+							>
+								Add anyway
+							</Button>
+
+							<Button variant="outline" onClick={() => setPendingFoodId(null)}>
+								Pick another food
+							</Button>
+						</div>
+					</div>
+				) : null)}
 			{/* Search results */}
 			{isSearchable && foods && foods.length > 0 && (
 				<ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
@@ -270,15 +400,7 @@ function MealCard({
 								<Button
 									size="sm"
 									variant="outline"
-									onClick={() => {
-										addFood(patientId, mealId, food);
-										setSearchTerm("");
-										// Open this meal so the new food is visible
-										navigate({
-											to: "/patients/$patientId/meals/$mealId",
-											params: { patientId, mealId },
-										});
-									}}
+									onClick={() => setPendingFoodId(food.fdcId)}
 								>
 									Add
 								</Button>

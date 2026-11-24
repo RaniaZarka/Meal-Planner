@@ -28,7 +28,29 @@ export interface FoodNutrient {
 // a search like "apples" with 1000+ irrelevant results. Excluding it by
 // default keeps results to the plain, generic foods a meal is built from.
 const GENERIC_DATA_TYPES = ["Foundation", "SR Legacy"];
-//, "SR Legacy"
+
+// How many results to show, and how many to ask USDA for so there are
+// still enough left after the filters below remove some
+// (baby food and duplicate names)
+const RESULT_LIMIT = 25;
+const FETCH_SIZE = 50;
+
+// The search endpoint lists nutrients in a flat format,
+// different from the food details endpoint
+interface SearchFood extends Omit<Food, "foodNutrients"> {
+	foodCategory?: string;
+	foodNutrients?: unknown[];
+}
+
+// Baby food and infant formula don't fit adult patient meals
+const isBabyFood = (food: SearchFood) =>
+	/baby\s*food|babyfood|infant formula/i.test(
+		`${food.description} ${food.foodCategory ?? ""}`,
+	);
+
+// Foods with missing nutrient data are NOT hidden here. The meal planner
+// warns about them when the dietitian clicks Add, and lets them decide.
+
 // Search for foods by name
 export async function searchFoods(
 	query: string,
@@ -41,7 +63,7 @@ export async function searchFoods(
 	const params = new URLSearchParams({
 		api_key: API_KEY,
 		query,
-		pageSize: "25",
+		pageSize: String(FETCH_SIZE),
 	});
 
 	for (const dataType of dataTypes) {
@@ -55,8 +77,22 @@ export async function searchFoods(
 	}
 
 	const data = await response.json();
+	const foods = (data.foods ?? []) as SearchFood[];
 
-	return data.foods as Food[];
+	// Keep the first food with each name (Foundation and SR Legacy
+	// sometimes list the same food twice)
+	const seenNames = new Set<string>();
+
+	return foods
+		.filter((food) => !isBabyFood(food))
+		.filter((food) => {
+			const name = food.description.trim().toLowerCase();
+			if (seenNames.has(name)) return false;
+			seenNames.add(name);
+			return true;
+		})
+		.slice(0, RESULT_LIMIT)
+		.map(({ foodNutrients: _searchNutrients, ...food }) => food);
 }
 
 // Retrieve details for a specific food

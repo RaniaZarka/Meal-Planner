@@ -215,9 +215,7 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 	});
 
 	return (
-		<div className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-sm">
-			<h2 className="text-lg font-semibold">Day limits</h2>
-
+		<div className="space-y-2">
 			{loading && (
 				<p className="text-sm text-muted-foreground">
 					Updating nutrient totals...
@@ -253,19 +251,21 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 				const percentage = result?.percentage ?? null;
 				const status = result?.status ?? "not-tracked";
-				const stillNeeded = result?.stillNeeded ?? 0;
 
 				return (
-					<div key={nutrient.key} className="space-y-2">
+					<div
+						key={nutrient.key}
+						className="space-y-1 rounded-xl border border-border bg-card p-3 shadow-sm"
+					>
 						<div className="flex items-center justify-between gap-2">
-							<h3 className="font-medium">{nutrient.label}</h3>
+							<h3 className="text-sm font-medium">{nutrient.label}</h3>
 
 							{hasLimit && (
 								<LimitStatusBadge status={status} percentage={percentage} />
 							)}
 						</div>
 
-						<p className="text-sm">
+						<p className="text-xs">
 							{isMissing ? (
 								<span className="text-muted-foreground">Data unavailable</span>
 							) : (
@@ -282,12 +282,6 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 							)}
 						</p>
 
-						{!isMissing && stillNeeded > 0 && (
-							<p className="text-sm font-medium text-sky-800 dark:text-sky-200">
-								{stillNeeded.toFixed(1)} {limit?.unit} still needed
-							</p>
-						)}
-
 						{hasLimit && (
 							<LimitProgressBar
 								percentage={percentage}
@@ -295,21 +289,13 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 								label={`${nutrient.label} daily limit`}
 							/>
 						)}
-
-						{hasLimit && (
-							<p className="text-xs text-muted-foreground">
-								Limit set by:{" "}
-								{limit?.maxSetBy ?? limit?.minSetBy ?? "Dietary constraints"}
-							</p>
-						)}
 					</div>
 				);
 			})}
 
-			<div className="rounded-lg bg-muted p-3">
+			<div className="space-y-0.5 rounded-xl border border-border bg-card p-3 shadow-sm">
 				<h3 className="text-sm font-semibold">Last change</h3>
-
-				<p className="mt-1 text-sm text-muted-foreground">{lastChange}</p>
+				<p className="text-xs text-muted-foreground">{lastChange}</p>
 			</div>
 		</div>
 	);
