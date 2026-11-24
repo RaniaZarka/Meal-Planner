@@ -9,7 +9,7 @@ import {
 	normalizeMedicalConditions,
 	validateMedicalConditions,
 } from "@/lib/medicalConditions";
-import { getPatientLimits } from "@/lib/patientLimits";
+import { getPatientLimits, overrideKey } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -123,6 +123,14 @@ function PatientProfilePage() {
 		});
 
 		setIsEditing(false);
+	}
+
+	function clearOverride(nutrient: string, scope: string) {
+		if (!patient) return;
+
+		const rest = { ...patient.limitOverrides };
+		delete rest[overrideKey(nutrient, scope)];
+		updatePatient(patientId, { limitOverrides: rest });
 	}
 
 	if (!patient) {
@@ -398,7 +406,7 @@ function PatientProfilePage() {
 				</div>
 				{!isEditing && clashes.length > 0 && (
 					<div className="mt-6">
-						<ClashWarning clashes={clashes} />
+						<ClashWarning clashes={clashes} patientId={patientId} />
 					</div>
 				)}
 				{!isEditing && (
@@ -438,6 +446,18 @@ function PatientProfilePage() {
 															`Min ${limit.min} ${limit.unit}`}
 														{" · "}
 														{limit.maxSetBy ?? limit.minSetBy}
+														{(limit.maxSetBy === "Dietitian" ||
+															limit.minSetBy === "Dietitian") && (
+															<button
+																type="button"
+																onClick={() =>
+																	clearOverride(limit.nutrient, limit.scope)
+																}
+																className="ml-2 font-medium text-primary hover:underline"
+															>
+																Edit
+															</button>
+														)}
 													</span>
 												</li>
 											))}
