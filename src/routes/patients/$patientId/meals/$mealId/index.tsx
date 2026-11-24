@@ -4,13 +4,14 @@ import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
+import { FoodWarnings } from "@/components/FoodWarnings";
 import { MealLimitsPanel } from "@/components/MealLimitsPanel";
 import { PatientBar } from "@/components/PatientBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
-import { searchFoods } from "@/lib/api";
+import { getFoodDetails, searchFoods } from "@/lib/api";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -96,9 +97,15 @@ function MealBuilderPage() {
 
 			{/* Columns: day limits on the left, meals on the right */}
 			<div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-				<DayLimitsPanel patientId={patientId} />
+				<div className="space-y-3">
+					<h2 className="text-lg font-semibold text-foreground">Day Limits</h2>
+
+					<DayLimitsPanel patientId={patientId} />
+				</div>
 
 				<div className="space-y-3 lg:col-span-2">
+					<h2 className="text-lg font-semibold text-foreground">Meals</h2>
+
 					{MEALS.map((meal) => (
 						<MealCard
 							key={meal.id}
@@ -149,7 +156,16 @@ function MealCard({
 	// Each meal has its own search box
 	const [searchTerm, setSearchTerm] = useState("");
 	const [debouncedTerm, setDebouncedTerm] = useState("");
+	const [pendingFoodId, setPendingFoodId] = useState<number | null>(null);
 
+	const pendingFoodQuery = useQuery({
+		queryKey: ["foodDetails", pendingFoodId],
+		queryFn: () =>
+			pendingFoodId === null
+				? Promise.reject(new Error("No food selected"))
+				: getFoodDetails(pendingFoodId),
+		enabled: pendingFoodId !== null,
+	});
 	useEffect(() => {
 		const timeoutId = setTimeout(() => {
 			setDebouncedTerm(searchTerm.trim());
@@ -227,7 +243,47 @@ function MealCard({
 			{isSearchable && !isFetching && !isError && foods?.length === 0 && (
 				<p className="text-sm text-muted-foreground">No foods found.</p>
 			)}
-
+			{pendingFoodId !== null && (
+				<div className="space-y-2 rounded-lg border border-border p-3">
+					{pendingFoodQuery.isPending ? (
+						<p role="status">Checking food…</p>
+					) : pendingFoodQuery.isError ? (
+						<p role="alert">
+							Couldn't check this food. Try selecting it again.
+						</p>
+					) : (
+						<FoodWarnings
+							patientId={patientId}
+							mealId={mealId}
+							food={pendingFoodQuery.data}
+							isInMeal={false}
+							renderActions={(warnings, isLoading) => (
+								<Button
+									disabled={isLoading}
+									onClick={() => {
+										addFood(patientId, mealId, pendingFoodQuery.data, warnings);
+										setPendingFoodId(null);
+										setSearchTerm("");
+										navigate({
+											to: "/patients/$patientId/meals/$mealId",
+											params: { patientId, mealId },
+										});
+									}}
+								>
+									{isLoading
+										? "Checking limits…"
+										: warnings.length > 0
+											? "Add anyway"
+											: "Add to meal"}
+								</Button>
+							)}
+						/>
+					)}
+					<Button variant="outline" onClick={() => setPendingFoodId(null)}>
+						Pick another food
+					</Button>
+				</div>
+			)}
 			{/* Search results */}
 			{isSearchable && foods && foods.length > 0 && (
 				<ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
@@ -270,15 +326,7 @@ function MealCard({
 								<Button
 									size="sm"
 									variant="outline"
-									onClick={() => {
-										addFood(patientId, mealId, food);
-										setSearchTerm("");
-										// Open this meal so the new food is visible
-										navigate({
-											to: "/patients/$patientId/meals/$mealId",
-											params: { patientId, mealId },
-										});
-									}}
+									onClick={() => setPendingFoodId(food.fdcId)}
 								>
 									Add
 								</Button>
