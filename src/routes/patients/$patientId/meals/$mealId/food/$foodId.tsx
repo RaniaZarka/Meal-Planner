@@ -87,7 +87,7 @@ function FoodCheckPage() {
 		<div className="w-full">
 			<Breadcrumb
 				items={[
-					{ label: "Patients", link: { to: "/" } },
+					{ label: "Home page", link: { to: "/" } },
 					{
 						label: "Patient Profile",
 						link: { to: "/patients/$patientId", params: { patientId } },

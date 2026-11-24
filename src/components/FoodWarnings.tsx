@@ -9,7 +9,7 @@ import {
 	type ReviewFoodEntry,
 	sumNutrient,
 } from "@/lib/dayReview";
-import { getPatientLimits } from "@/lib/patientLimits";
+import { getPatientLimits, type Nutrient } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -66,6 +66,33 @@ export function useFoodWarnings({
 	}
 
 	const warnings: FoodWarning[] = [];
+	const patientLimits = getPatientLimits(patient).limits;
+
+	// Missing nutrient data: check the nutrients this patient has limits for,
+	// or the basics when the patient has no limits. A missing value is never
+	// counted as zero, so the totals would be incomplete.
+	const nutrientsToCheck: Nutrient[] =
+		patientLimits.length > 0
+			? [...new Set(patientLimits.map((limit) => limit.nutrient))]
+			: ["energy", "protein", "carbs"];
+	const missingNutrients = nutrientsToCheck.filter(
+		(nutrient) => getNutrientAmount(food, nutrient) === undefined,
+	);
+
+	if (missingNutrients.length > 0) {
+		const names = missingNutrients
+			.map((nutrient) => NUTRIENT_LABELS[nutrient].toLowerCase())
+			.join(", ");
+		const hasNoData = (food.foodNutrients ?? []).length === 0;
+
+		warnings.push({
+			id: "missing-nutrients",
+			title: hasNoData ? "No nutrient data" : "Missing nutrient data",
+			detail: hasNoData
+				? "USDA has no nutrient values for this food. It won't count toward any limit, so the day totals will be incomplete."
+				: `USDA has no value for ${names} in this food. ${missingNutrients.length === 1 ? "It" : "They"} won't be counted in the totals, so those limits will show as incomplete.`,
+		});
+	}
 
 	for (const flag of checkFoodAllergies(food, patient.allergies)) {
 		warnings.push({
@@ -94,7 +121,7 @@ export function useFoodWarnings({
 		];
 		const allDayEntries = [...dayEntries, ...extra];
 
-		for (const limit of getPatientLimits(patient).limits) {
+		for (const limit of patientLimits) {
 			if (limit.max === undefined) {
 				continue;
 			}

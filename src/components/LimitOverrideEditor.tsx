@@ -26,6 +26,21 @@ export function LimitOverrideEditor({
 	);
 	const idBase = `${unit}-${Math.random().toString(36).slice(2)}`;
 
+	const parsedMin = min.trim() === "" ? undefined : Number(min);
+	const parsedMax = max.trim() === "" ? undefined : Number(max);
+
+	// When both are set, the min has to be less than the max
+	const minNotBelowMax =
+		parsedMin !== undefined &&
+		parsedMax !== undefined &&
+		Number.isFinite(parsedMin) &&
+		Number.isFinite(parsedMax) &&
+		parsedMin >= parsedMax;
+	const errorId = `error-${idBase}`;
+	const inputClass = `mt-1 h-8 w-24 rounded-md border bg-background px-2 text-sm text-foreground ${
+		minNotBelowMax ? "border-destructive" : "border-input"
+	}`;
+
 	return (
 		<div className="mt-2 flex flex-wrap items-end gap-3">
 			<div>
@@ -38,7 +53,9 @@ export function LimitOverrideEditor({
 					value={min}
 					onChange={(event) => setMin(event.target.value)}
 					placeholder="None"
-					className="mt-1 h-8 w-24 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+					aria-invalid={minNotBelowMax}
+					aria-describedby={minNotBelowMax ? errorId : undefined}
+					className={inputClass}
 				/>
 			</div>
 
@@ -52,21 +69,23 @@ export function LimitOverrideEditor({
 					value={max}
 					onChange={(event) => setMax(event.target.value)}
 					placeholder="None"
-					className="mt-1 h-8 w-24 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+					aria-invalid={minNotBelowMax}
+					aria-describedby={minNotBelowMax ? errorId : undefined}
+					className={inputClass}
 				/>
 			</div>
 
 			<button
 				type="button"
+				disabled={minNotBelowMax}
 				onClick={() => {
-					const parsedMin = min.trim() === "" ? undefined : Number(min);
-					const parsedMax = max.trim() === "" ? undefined : Number(max);
+					if (minNotBelowMax) return;
 					onSave(
 						Number.isFinite(parsedMin) ? parsedMin : undefined,
 						Number.isFinite(parsedMax) ? parsedMax : undefined,
 					);
 				}}
-				className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+				className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
 			>
 				Save
 			</button>
@@ -79,6 +98,16 @@ export function LimitOverrideEditor({
 				>
 					Cancel
 				</button>
+			)}
+
+			{minNotBelowMax && (
+				<p
+					id={errorId}
+					role="alert"
+					className="w-full text-xs font-medium text-destructive"
+				>
+					The min has to be less than the max.
+				</p>
 			)}
 		</div>
 	);

@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import {
+	ChevronDown,
+	ChevronRight,
+	CircleCheck,
+	Clock,
+	Search,
+	X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
@@ -72,7 +79,7 @@ function MealBuilderPage() {
 		<div className="w-full">
 			<Breadcrumb
 				items={[
-					{ label: "Patients", link: { to: "/" } },
+					{ label: "Home page", link: { to: "/" } },
 					{
 						label: "Patient Profile",
 						link: { to: "/patients/$patientId", params: { patientId } },
@@ -85,14 +92,38 @@ function MealBuilderPage() {
 				<PatientBar patient={patient} />
 			</div>
 
-			{/* Title */}
-			<div className="mt-4">
-				<h1 className="text-2xl font-bold tracking-tight text-foreground">
-					Meal Planner
-				</h1>
-				<p className="mt-1 text-sm text-muted-foreground">
-					{dayFinished ? "Day completed" : "Day not finished"}
-				</p>
+			{/* Title, with the Patient Day button at the right end */}
+			<div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<h1 className="text-2xl font-bold tracking-tight text-foreground">
+						Meal Planner
+					</h1>
+					{/* Day status pill: amber while planning, green when done.
+					    Not red, because red means a broken limit in this app. */}
+					<p
+						className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${
+							dayFinished
+								? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"
+								: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+						}`}
+					>
+						{dayFinished ? (
+							<CircleCheck className="size-4" aria-hidden="true" />
+						) : (
+							<Clock className="size-4" aria-hidden="true" />
+						)}
+						{dayFinished ? "Day completed" : "Day not finished"}
+					</p>
+				</div>
+
+				<Link
+					to="/patients/$patientId/day"
+					params={{ patientId }}
+					search={{ fromMeal: selectedMeal }}
+					className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					Patient Day
+				</Link>
 			</div>
 
 			{/* Columns: day limits on the left, meals on the right */}
