@@ -4,14 +4,14 @@ import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
-import { FoodWarnings } from "@/components/FoodWarnings";
+import { FoodWarningsBanner, useFoodWarnings } from "@/components/FoodWarnings";
 import { MealLimitsPanel } from "@/components/MealLimitsPanel";
 import { PatientBar } from "@/components/PatientBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
-import { getFoodDetails, searchFoods } from "@/lib/api";
+import { type Food, getFoodDetails, searchFoods } from "@/lib/api";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -166,6 +166,44 @@ function MealCard({
 				: getFoodDetails(pendingFoodId),
 		enabled: pendingFoodId !== null,
 	});
+
+	const pendingWarnings = useFoodWarnings({
+		patientId,
+		mealId,
+		food: pendingFoodQuery.data,
+		isInMeal: false,
+	});
+
+	const pendingReady =
+		pendingFoodId !== null &&
+		!pendingFoodQuery.isPending &&
+		!pendingFoodQuery.isError &&
+		pendingFoodQuery.data !== undefined &&
+		!pendingWarnings.isLoading;
+
+	// Nothing wrong with this food: add it right away, no confirmation needed.
+	useEffect(() => {
+		if (!pendingReady || pendingWarnings.warnings.length > 0) {
+			return;
+		}
+
+		addFood(patientId, mealId, pendingFoodQuery.data as Food, []);
+		setPendingFoodId(null);
+		setSearchTerm("");
+		navigate({
+			to: "/patients/$patientId/meals/$mealId",
+			params: { patientId, mealId },
+		});
+	}, [
+		pendingReady,
+		pendingWarnings.warnings.length,
+		pendingFoodQuery.data,
+		patientId,
+		mealId,
+		addFood,
+		navigate,
+	]);
+
 	useEffect(() => {
 		const timeoutId = setTimeout(() => {
 			setDebouncedTerm(searchTerm.trim());
@@ -243,47 +281,52 @@ function MealCard({
 			{isSearchable && !isFetching && !isError && foods?.length === 0 && (
 				<p className="text-sm text-muted-foreground">No foods found.</p>
 			)}
-			{pendingFoodId !== null && (
-				<div className="space-y-2 rounded-lg border border-border p-3">
-					{pendingFoodQuery.isPending ? (
-						<p role="status">Checking food…</p>
-					) : pendingFoodQuery.isError ? (
+			{pendingFoodId !== null &&
+				(pendingFoodQuery.isPending || pendingWarnings.isLoading ? (
+					<p role="status" className="text-sm text-muted-foreground">
+						Checking food…
+					</p>
+				) : pendingFoodQuery.isError ? (
+					<div className="space-y-2 rounded-lg border border-border p-3">
 						<p role="alert">
 							Couldn't check this food. Try selecting it again.
 						</p>
-					) : (
-						<FoodWarnings
-							patientId={patientId}
-							mealId={mealId}
-							food={pendingFoodQuery.data}
-							isInMeal={false}
-							renderActions={(warnings, isLoading) => (
-								<Button
-									disabled={isLoading}
-									onClick={() => {
-										addFood(patientId, mealId, pendingFoodQuery.data, warnings);
-										setPendingFoodId(null);
-										setSearchTerm("");
-										navigate({
-											to: "/patients/$patientId/meals/$mealId",
-											params: { patientId, mealId },
-										});
-									}}
-								>
-									{isLoading
-										? "Checking limits…"
-										: warnings.length > 0
-											? "Add anyway"
-											: "Add to meal"}
-								</Button>
-							)}
-						/>
-					)}
-					<Button variant="outline" onClick={() => setPendingFoodId(null)}>
-						Pick another food
-					</Button>
-				</div>
-			)}
+						<Button variant="outline" onClick={() => setPendingFoodId(null)}>
+							Pick another food
+						</Button>
+					</div>
+				) : pendingWarnings.warnings.length > 0 ? (
+					<div className="space-y-2 rounded-lg border border-border p-3">
+						<FoodWarningsBanner warnings={pendingWarnings.warnings} />
+
+						<div className="flex flex-wrap gap-3">
+							<Button
+								onClick={() => {
+									addFood(
+										patientId,
+										mealId,
+										pendingFoodQuery.data as Food,
+										pendingWarnings.warnings.map(
+											({ title, detail }) => `${title}: ${detail}`,
+										),
+									);
+									setPendingFoodId(null);
+									setSearchTerm("");
+									navigate({
+										to: "/patients/$patientId/meals/$mealId",
+										params: { patientId, mealId },
+									});
+								}}
+							>
+								Add anyway
+							</Button>
+
+							<Button variant="outline" onClick={() => setPendingFoodId(null)}>
+								Pick another food
+							</Button>
+						</div>
+					</div>
+				) : null)}
 			{/* Search results */}
 			{isSearchable && foods && foods.length > 0 && (
 				<ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
