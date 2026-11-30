@@ -6,6 +6,7 @@ import {
 	CircleCheck,
 	Clock,
 	Search,
+	TriangleAlert,
 	X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -428,9 +429,16 @@ function MealCard({
 												mealId,
 												foodId: String(entry.fdcId),
 											}}
-											className="text-sm font-medium hover:underline"
+											className="inline-flex items-center gap-2 text-sm font-medium hover:underline"
 										>
 											{entry.description}
+
+											{(entry.acceptedWarnings?.length ?? 0) > 0 && (
+												<TriangleAlert
+													className="size-4 shrink-0 text-amber-600"
+													aria-label="Food added with accepted warnings"
+												/>
+											)}
 										</Link>
 
 										{entry.acceptedWarnings &&
