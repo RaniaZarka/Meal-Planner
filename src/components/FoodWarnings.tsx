@@ -3,25 +3,18 @@ import type { ReactNode } from "react";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
 import { type Food, getFoodDetails } from "@/lib/api";
 import {
+	getNutrientAmount,
 	MEALS,
 	NUTRIENT_LABELS,
 	type ReviewFoodEntry,
 	sumNutrient,
 } from "@/lib/dayReview";
-import { getPatientLimits } from "@/lib/patientLimits";
+import { getPatientLimits, type Nutrient } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
-interface FoodWarningsProps {
-	patientId: string;
-	mealId: string;
-	food: Food;
-	isInMeal: boolean;
-	renderActions?: (warnings: string[], isLoading: boolean) => ReactNode;
-}
-
-type FoodWarning = {
+export type FoodWarning = {
 	id: string;
 	title: string;
 	detail: string;
@@ -30,13 +23,22 @@ type FoodWarning = {
 const formatAmount = (value: number) =>
 	Number.isInteger(value) ? String(value) : value.toFixed(1);
 
-export function FoodWarnings({
+interface UseFoodWarningsArgs {
+	patientId: string;
+	mealId: string;
+	food: Food | undefined;
+	isInMeal: boolean;
+}
+
+// Checks a food's name/ingredients against allergies and its nutrients
+// against the patient's limits. Shared by the Food Check page and the meal
+// planner's inline "pick a food" flow.
+export function useFoodWarnings({
 	patientId,
 	mealId,
 	food,
 	isInMeal,
-	renderActions,
-}: FoodWarningsProps) {
+}: UseFoodWarningsArgs): { warnings: FoodWarning[]; isLoading: boolean } {
 	const patient = usePatientStore((state) => state.getPatient(patientId));
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
 
@@ -59,11 +61,38 @@ export function FoodWarnings({
 		}),
 	});
 
-	if (!patient) {
-		return null;
+	if (!patient || !food) {
+		return { warnings: [], isLoading: !food };
 	}
 
 	const warnings: FoodWarning[] = [];
+	const patientLimits = getPatientLimits(patient).limits;
+
+	// Missing nutrient data: check the nutrients this patient has limits for,
+	// or the basics when the patient has no limits. A missing value is never
+	// counted as zero, so the totals would be incomplete.
+	const nutrientsToCheck: Nutrient[] =
+		patientLimits.length > 0
+			? [...new Set(patientLimits.map((limit) => limit.nutrient))]
+			: ["energy", "protein", "carbs"];
+	const missingNutrients = nutrientsToCheck.filter(
+		(nutrient) => getNutrientAmount(food, nutrient) === undefined,
+	);
+
+	if (missingNutrients.length > 0) {
+		const names = missingNutrients
+			.map((nutrient) => NUTRIENT_LABELS[nutrient].toLowerCase())
+			.join(", ");
+		const hasNoData = (food.foodNutrients ?? []).length === 0;
+
+		warnings.push({
+			id: "missing-nutrients",
+			title: hasNoData ? "No nutrient data" : "Missing nutrient data",
+			detail: hasNoData
+				? "USDA has no nutrient values for this food. It won't count toward any limit, so the day totals will be incomplete."
+				: `USDA has no value for ${names} in this food. ${missingNutrients.length === 1 ? "It" : "They"} won't be counted in the totals, so those limits will show as incomplete.`,
+		});
+	}
 
 	for (const flag of checkFoodAllergies(food, patient.allergies)) {
 		warnings.push({
@@ -92,8 +121,16 @@ export function FoodWarnings({
 		];
 		const allDayEntries = [...dayEntries, ...extra];
 
-		for (const limit of getPatientLimits(patient).limits) {
+		for (const limit of patientLimits) {
 			if (limit.max === undefined) {
+				continue;
+			}
+
+			// Only warn when this food actually contributes to the nutrient.
+			// Otherwise adding something like water (0 phosphorus) would warn
+			// about a limit other foods already pushed over.
+			const amountInThisFood = getNutrientAmount(food, limit.nutrient);
+			if (amountInThisFood === undefined || amountInThisFood <= 0) {
 				continue;
 			}
 
@@ -118,9 +155,71 @@ export function FoodWarnings({
 		}
 	}
 
+	return { warnings, isLoading: dayFoods.isLoading };
+}
+
+// The red warning box on its own, with no action buttons. Returns null
+// when there is nothing to warn about.
+export function FoodWarningsBanner({ warnings }: { warnings: FoodWarning[] }) {
+	if (warnings.length === 0) {
+		return null;
+	}
+
+	return (
+		<div
+			role="alert"
+			className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 sm:p-5"
+		>
+			<h2 className="font-semibold">
+				{warnings.length === 1
+					? "Warning: check this food before adding it"
+					: `${warnings.length} warnings: check this food before adding it`}
+			</h2>
+
+			<ul className="mt-3 flex flex-col gap-3">
+				{warnings.map((warning) => (
+					<li key={warning.id}>
+						<p className="text-sm font-medium">{warning.title}</p>
+						<p className="text-sm">{warning.detail}</p>
+					</li>
+				))}
+			</ul>
+
+			<p className="mt-3 text-xs text-red-800">
+				You decide what to do. You can still add this food.
+			</p>
+		</div>
+	);
+}
+
+interface FoodWarningsProps {
+	patientId: string;
+	mealId: string;
+	food: Food;
+	isInMeal: boolean;
+	renderActions?: (warnings: string[], isLoading: boolean) => ReactNode;
+}
+
+// Used by the Food Check page: the banner plus whatever actions the caller
+// wants rendered underneath (shown even with no warnings, since Food Check
+// still needs its own Add/Cancel buttons).
+export function FoodWarnings({
+	patientId,
+	mealId,
+	food,
+	isInMeal,
+	renderActions,
+}: FoodWarningsProps) {
+	const { warnings, isLoading } = useFoodWarnings({
+		patientId,
+		mealId,
+		food,
+		isInMeal,
+	});
+
 	const actions = renderActions?.(
 		warnings.map(({ title, detail }) => `${title}: ${detail}`),
-		dayFoods.isLoading,
+		isLoading,
 	);
 
 	if (warnings.length === 0) {
@@ -129,29 +228,7 @@ export function FoodWarnings({
 
 	return (
 		<>
-			<div
-				role="alert"
-				className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 sm:p-5"
-			>
-				<h2 className="font-semibold">
-					{warnings.length === 1
-						? "Warning: check this food before adding it"
-						: `${warnings.length} warnings: check this food before adding it`}
-				</h2>
-
-				<ul className="mt-3 flex flex-col gap-3">
-					{warnings.map((warning) => (
-						<li key={warning.id}>
-							<p className="text-sm font-medium">{warning.title}</p>
-							<p className="text-sm">{warning.detail}</p>
-						</li>
-					))}
-				</ul>
-
-				<p className="mt-3 text-xs text-red-800">
-					You decide what to do. You can still add this food.
-				</p>
-			</div>
+			<FoodWarningsBanner warnings={warnings} />
 			{actions}
 		</>
 	);

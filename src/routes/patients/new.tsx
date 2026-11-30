@@ -91,23 +91,24 @@ function NewPatientPage() {
 		<div className="w-full">
 			<Breadcrumb
 				items={[
-					{ label: "Patients", link: { to: "/" } },
+					{ label: "Home page", link: { to: "/" } },
 					{ label: "Add New Patient" },
 				]}
 			/>
 
-			<div className="mt-5 w-full max-w-4xl rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+			{/* Same sizes as the Edit Patient form */}
+			<div className="mt-3 w-full rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
 				<h1 className="text-3xl font-bold tracking-tight text-foreground">
-					Add New Patient
+					New Patient
 				</h1>
 
-				<p className="mt-2 text-sm text-muted-foreground">
+				{/* 	<p className="mt-2 text-sm text-muted-foreground">
 					Enter patient details to create a new patient profile.
 				</p>
-
+ */}
 				<form
 					onSubmit={handleSubmit}
-					className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2"
+					className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
 				>
 					{error && (
 						<div
@@ -122,7 +123,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="firstName"
-							className="mb-2 block text-sm font-medium text-foreground"
+							className="mb-1 block text-sm font-medium text-foreground"
 						>
 							First Name <span className="text-destructive">*</span>
 						</label>
@@ -134,7 +135,7 @@ function NewPatientPage() {
 							value={firstName}
 							onChange={(event) => setFirstName(event.target.value)}
 							placeholder="Enter first name"
-							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 					</div>
 
@@ -142,7 +143,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="lastName"
-							className="mb-2 block text-sm font-medium text-foreground"
+							className="mb-1 block text-sm font-medium text-foreground"
 						>
 							Last Name <span className="text-destructive">*</span>
 						</label>
@@ -154,7 +155,7 @@ function NewPatientPage() {
 							value={lastName}
 							onChange={(event) => setLastName(event.target.value)}
 							placeholder="Enter last name"
-							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 					</div>
 
@@ -162,7 +163,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="age"
-							className="mb-2 block text-sm font-medium text-foreground"
+							className="mb-1 block text-sm font-medium text-foreground"
 						>
 							Age (years) <span className="text-destructive">*</span>
 						</label>
@@ -177,7 +178,7 @@ function NewPatientPage() {
 							value={age}
 							onChange={(event) => setAge(event.target.value)}
 							placeholder="Enter age"
-							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 					</div>
 
@@ -185,7 +186,7 @@ function NewPatientPage() {
 					<div>
 						<label
 							htmlFor="weight"
-							className="mb-2 block text-sm font-medium text-foreground"
+							className="mb-1 block text-sm font-medium text-foreground"
 						>
 							Weight (kg) <span className="text-destructive">*</span>
 						</label>
@@ -199,7 +200,7 @@ function NewPatientPage() {
 							value={weight}
 							onChange={(event) => setWeight(event.target.value)}
 							placeholder="Enter weight in kg"
-							className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 					</div>
 
@@ -224,7 +225,7 @@ function NewPatientPage() {
 					/>
 
 					{/* Form Actions */}
-					<div className="flex justify-end gap-3 border-t border-border pt-5 sm:col-span-2">
+					<div className="flex justify-end gap-3 border-t border-border pt-4 sm:col-span-2">
 						<Link
 							to="/"
 							className="rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { ClashWarning } from "@/components/ClashWarning";
@@ -9,7 +10,7 @@ import {
 	normalizeMedicalConditions,
 	validateMedicalConditions,
 } from "@/lib/medicalConditions";
-import { getPatientLimits } from "@/lib/patientLimits";
+import { getPatientLimits, overrideKey } from "@/lib/patientLimits";
 import { getPatientFullName } from "@/lib/patientName";
 import { usePatientStore } from "@/stores/patientStore";
 
@@ -125,6 +126,14 @@ function PatientProfilePage() {
 		setIsEditing(false);
 	}
 
+	function clearOverride(nutrient: string, scope: string) {
+		if (!patient) return;
+
+		const rest = { ...patient.limitOverrides };
+		delete rest[overrideKey(nutrient, scope)];
+		updatePatient(patientId, { limitOverrides: rest });
+	}
+
 	if (!patient) {
 		return (
 			<div className="w-full">
@@ -157,7 +166,7 @@ function PatientProfilePage() {
 					items={
 						isEditing
 							? [
-									{ label: "Patients", link: { to: "/" } },
+									{ label: "Home page", link: { to: "/" } },
 									{
 										label: "Patient Profile",
 										link: { to: "/patients/$patientId", params: { patientId } },
@@ -167,26 +176,27 @@ function PatientProfilePage() {
 									{ label: "Edit Patient" },
 								]
 							: [
-									{ label: "Patients", link: { to: "/" } },
+									{ label: "Home page", link: { to: "/" } },
 									{ label: "Patient Profile" },
 								]
 					}
 				/>
 
-				<div className="mt-5 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+				<div
+					className={`rounded-xl border border-border bg-card shadow-sm ${
+						// Tighter when editing, so the dropdown menus fit on screen
+						isEditing ? "mt-3 p-4 sm:p-5" : "mt-5 p-6 sm:p-8"
+					}`}
+				>
 					<div className="flex flex-wrap items-start justify-between gap-4">
 						<div>
-							<p className="text-sm font-medium text-muted-foreground">
-								Patient Profile
-							</p>
-
-							<h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+							<h1 className="text-3xl font-bold tracking-tight text-primary">
 								{getPatientFullName(patient)}
 							</h1>
 
-							<p className="mt-2 text-sm text-muted-foreground">
+							{/* <p className="mt-2 text-sm text-muted-foreground">
 								Patient ID: {patient.id}
-							</p>
+							</p> */}
 						</div>
 
 						{!isEditing && (
@@ -211,16 +221,16 @@ function PatientProfilePage() {
 								<Link
 									to="/patients/$patientId/day"
 									params={{ patientId }}
-									className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700"
+									className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								>
-									Open Patient Day
+									Patient Day
 								</Link>
 							</div>
 						)}
 					</div>
 
 					{isEditing ? (
-						<form onSubmit={handleSave} className="mt-6 space-y-5">
+						<form onSubmit={handleSave} className="mt-3 space-y-3">
 							{error && (
 								<div
 									role="alert"
@@ -230,12 +240,12 @@ function PatientProfilePage() {
 								</div>
 							)}
 
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+							<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								{/* First Name */}
 								<div>
 									<label
 										htmlFor="firstName"
-										className="mb-2 block text-sm font-medium text-foreground"
+										className="mb-1 block text-sm font-medium text-foreground"
 									>
 										First Name <span className="text-destructive">*</span>
 									</label>
@@ -246,7 +256,7 @@ function PatientProfilePage() {
 										required
 										value={firstName}
 										onChange={(event) => setFirstName(event.target.value)}
-										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+										className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
 
@@ -254,7 +264,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="lastName"
-										className="mb-2 block text-sm font-medium text-foreground"
+										className="mb-1 block text-sm font-medium text-foreground"
 									>
 										Last Name <span className="text-destructive">*</span>
 									</label>
@@ -265,7 +275,7 @@ function PatientProfilePage() {
 										required
 										value={lastName}
 										onChange={(event) => setLastName(event.target.value)}
-										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+										className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
 
@@ -273,7 +283,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="age"
-										className="mb-2 block text-sm font-medium text-foreground"
+										className="mb-1 block text-sm font-medium text-foreground"
 									>
 										Age (years) <span className="text-destructive">*</span>
 									</label>
@@ -288,7 +298,7 @@ function PatientProfilePage() {
 										value={age}
 										onChange={(event) => setAge(event.target.value)}
 										placeholder="Enter age"
-										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+										className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
 
@@ -296,7 +306,7 @@ function PatientProfilePage() {
 								<div>
 									<label
 										htmlFor="weight"
-										className="mb-2 block text-sm font-medium text-foreground"
+										className="mb-1 block text-sm font-medium text-foreground"
 									>
 										Weight (kg) <span className="text-destructive">*</span>
 									</label>
@@ -310,12 +320,12 @@ function PatientProfilePage() {
 										value={weight}
 										onChange={(event) => setWeight(event.target.value)}
 										placeholder="Enter weight in kg"
-										className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+										className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 									/>
 								</div>
 							</div>
 
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+							<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								{/* Medical Conditions */}
 								<MultiSelectDropdown
 									label="Medical Conditions"
@@ -337,7 +347,7 @@ function PatientProfilePage() {
 								/>
 							</div>
 
-							<div className="flex justify-end gap-3 border-t border-border pt-6">
+							<div className="flex justify-end gap-3 border-t border-border pt-4">
 								<button
 									type="button"
 									onClick={handleCancel}
@@ -355,38 +365,38 @@ function PatientProfilePage() {
 							</div>
 						</form>
 					) : (
-						<div className="mt-6">
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
+						<div className="mt-5">
+							<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+								<div className="rounded-lg border border-border bg-background px-4 py-2.5">
 									<p className="text-sm text-muted-foreground">Age</p>
-									<p className="mt-2 text-lg font-semibold text-foreground">
+									<p className="mt-0.5 text-base font-semibold text-foreground">
 										{patient.age !== undefined
 											? `${patient.age} years`
 											: "Age not recorded"}
 									</p>
 								</div>
 
-								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
+								<div className="rounded-lg border border-border bg-background px-4 py-2.5">
 									<p className="text-sm text-muted-foreground">Weight</p>
-									<p className="mt-2 text-lg font-semibold text-foreground">
+									<p className="mt-0.5 text-base font-semibold text-foreground">
 										{patient.weight} kg
 									</p>
 								</div>
 
-								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
+								<div className="rounded-lg border border-border bg-background px-4 py-2.5">
 									<p className="text-sm text-muted-foreground">
 										Medical Conditions
 									</p>
-									<p className="mt-2 text-lg font-semibold text-foreground">
+									<p className="mt-0.5 text-base font-semibold text-foreground">
 										{patient.conditions.length > 0
 											? patient.conditions.join(", ")
 											: "None"}
 									</p>
 								</div>
 
-								<div className="flex min-h-28 flex-col justify-center rounded-lg border border-border bg-background p-5">
+								<div className="rounded-lg border border-border bg-background px-4 py-2.5">
 									<p className="text-sm text-muted-foreground">Allergies</p>
-									<p className="mt-2 text-lg font-semibold text-foreground">
+									<p className="mt-0.5 text-base font-semibold text-foreground">
 										{patient.allergies.length > 0
 											? patient.allergies.join(", ")
 											: "None"}
@@ -398,7 +408,7 @@ function PatientProfilePage() {
 				</div>
 				{!isEditing && clashes.length > 0 && (
 					<div className="mt-6">
-						<ClashWarning clashes={clashes} />
+						<ClashWarning clashes={clashes} patientId={patientId} />
 					</div>
 				)}
 				{!isEditing && (
@@ -438,6 +448,20 @@ function PatientProfilePage() {
 															`Min ${limit.min} ${limit.unit}`}
 														{" · "}
 														{limit.maxSetBy ?? limit.minSetBy}
+														{(limit.maxSetBy === "Dietitian" ||
+															limit.minSetBy === "Dietitian") && (
+															<button
+																type="button"
+																onClick={() =>
+																	clearOverride(limit.nutrient, limit.scope)
+																}
+																aria-label={`Edit ${limit.nutrient} limit`}
+																className="ml-2 inline-flex items-center gap-1 rounded-md border border-primary bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+															>
+																<Pencil className="size-3" aria-hidden="true" />
+																Edit
+															</button>
+														)}
 													</span>
 												</li>
 											))}

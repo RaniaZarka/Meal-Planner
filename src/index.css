@@ -115,8 +115,9 @@ code {
 		oklch(1 0 0);
 	--popover-foreground:
 		oklch(0.145 0 0);
+	/* App green (buttons, links, checkboxes) */
 	--primary:
-		oklch(0.205 0 0);
+		oklch(0.47 0.13 148);
 	--primary-foreground:
 		oklch(0.985 0 0);
 	--secondary:
@@ -183,7 +184,7 @@ code {
 	--popover-foreground:
 		oklch(0.985 0 0);
 	--primary:
-		oklch(0.922 0 0);
+		oklch(0.72 0.15 148);
 	--primary-foreground:
 		oklch(0.205 0 0);
 	--secondary:
@@ -243,5 +244,104 @@ code {
 	}
   html {
     @apply font-sans;
+	}
+}
+
+/* Light green block with soft waves on the right, behind the patient's
+   name and details at the top of a page */
+.green-banner {
+	background-color: #eef7ec;
+	background-image:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='none'%3E%3Cpath d='M220 120C330 95 380 30 470 18c50-7 95 2 130 12v90Z' fill='%23d4ecce'/%3E%3Cpath d='M330 120c70-30 140-48 200-46 30 1 52 6 70 12v34Z' fill='%23c3e3bb'/%3E%3C/svg%3E"),
+		linear-gradient(90deg, #f1f9ef 0%, #e3f2df 100%);
+	background-repeat: no-repeat;
+	background-position: right bottom, 0 0;
+	background-size: 100% 100%, 100% 100%;
+	border-color: #d6ebd1;
+}
+
+.dark .green-banner {
+	background-color: #16261a;
+	background-image: linear-gradient(90deg, #16261a 0%, #1d3322 100%);
+	border-color: #2a4a30;
+}
+
+@page {
+	size: A4;
+	margin: 14mm;
+}
+
+@media print {
+	html,
+	body,
+	#root {
+		background: #fff !important;
+	}
+
+	body {
+		margin: 0 !important;
+	}
+
+	#root > :not(:first-child) {
+		display: none !important;
+	}
+
+	#root > :first-child {
+		min-height: 0 !important;
+		background: #fff !important;
+	}
+
+	#root > :first-child > main {
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+
+	.patient-day-page {
+		--background: #fff;
+		--foreground: #000;
+		--card: #fff;
+		--muted: #f3f4f6;
+		--muted-foreground: #444;
+		--border: #ccc;
+		color: #000 !important;
+	}
+
+	.patient-day-page a,
+	.patient-day-page button {
+		display: none !important;
+	}
+
+	.patient-day-layout {
+		display: block !important;
+		margin-top: 1rem !important;
+	}
+
+	.patient-day-meals {
+		margin-bottom: 1rem;
+	}
+
+	.patient-day-meal-card {
+		break-inside: avoid;
+		page-break-inside: avoid;
+		box-shadow: none !important;
+	}
+
+	.patient-day-review [class*="overflow-x-auto"] {
+		overflow: visible !important;
+	}
+
+	.patient-day-review table {
+		width: 100% !important;
+		border-collapse: collapse;
+	}
+
+	.patient-day-review tr {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	.patient-day-page .shadow-sm {
+		box-shadow: none !important;
 	}
 }
