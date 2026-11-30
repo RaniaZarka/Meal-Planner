@@ -113,8 +113,7 @@ function FoodCheckPage() {
 			</div>
 
 			<p className="mt-2 text-muted-foreground">
-				{food.description} — nutrients for {portions * 100} g ({portions}{" "}
-				portion{portions === 1 ? "" : "s"})
+				{food.description} — nutrients for {portions * 100} g
 			</p>
 
 			<div className="mt-6 flex flex-col gap-4">
