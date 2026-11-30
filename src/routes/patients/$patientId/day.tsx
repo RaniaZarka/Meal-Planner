@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileDown, Printer } from "lucide-react";
+import { z } from "zod";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { DayReview } from "@/components/DayReview";
 import { PatientBar } from "@/components/PatientBar";
@@ -9,18 +10,19 @@ import { getPatientFullName } from "@/lib/patientName";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
-type MealId = "breakfast" | "lunch" | "dinner";
+const mealIdSchema = z.enum(["breakfast", "lunch", "dinner"]);
+type MealId = z.infer<typeof mealIdSchema>;
 
-const MEAL_IDS: MealId[] = ["breakfast", "lunch", "dinner"];
+// "?fromMeal=lunch" is set when the user came from the meal planner,
+// so the breadcrumb can show "Plan Meals" and link back to that meal.
+// Any other value is ignored instead of showing an error page.
+const daySearchSchema = z.object({
+	fromMeal: mealIdSchema.optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/patients/$patientId/day")({
 	component: PatientDayPage,
-	// "?fromMeal=lunch" is set when the user came from the meal planner,
-	// so the breadcrumb can show "Plan Meals" and link back to that meal
-	validateSearch: (search: Record<string, unknown>): { fromMeal?: MealId } =>
-		MEAL_IDS.includes(search.fromMeal as MealId)
-			? { fromMeal: search.fromMeal as MealId }
-			: {},
+	validateSearch: daySearchSchema,
 });
 
 // Link from a meal card to that meal in the meal planner

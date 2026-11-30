@@ -1,12 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { FieldError } from "@/components/FieldError";
 import MultiSelectDropdown from "@/components/MultiSelectDropdown";
 import {
 	MEDICAL_CONDITIONS,
 	normalizeMedicalConditions,
-	validateMedicalConditions,
 } from "@/lib/medicalConditions";
+import {
+	type PatientFormErrors,
+	validatePatientForm,
+} from "@/lib/patientValidation";
 import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/new")({
@@ -34,55 +38,28 @@ function NewPatientPage() {
 	const [weight, setWeight] = useState("");
 	const [conditions, setConditions] = useState<string[]>([]);
 	const [allergies, setAllergies] = useState<string[]>([]);
-	const [error, setError] = useState("");
+	const [errors, setErrors] = useState<PatientFormErrors>({});
 
 	function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
-		setError("");
 
-		const trimmedFirstName = firstName.trim();
-		const trimmedLastName = lastName.trim();
-		const patientAge = Number(age);
-		const patientWeight = Number(weight);
-
-		if (!trimmedFirstName || !trimmedLastName) {
-			setError("First name and last name are required.");
-			return;
-		}
-
-		if (
-			age.trim() === "" ||
-			!Number.isInteger(patientAge) ||
-			patientAge < 1 ||
-			patientAge > 120
-		) {
-			setError("Please enter a valid age between 1 and 120.");
-			return;
-		}
-
-		if (
-			weight.trim() === "" ||
-			!Number.isFinite(patientWeight) ||
-			patientWeight <= 0
-		) {
-			setError("Please enter a valid weight greater than 0.");
-			return;
-		}
-
-		const conditionError = validateMedicalConditions(conditions);
-		if (conditionError) {
-			setError(conditionError);
-			return;
-		}
-
-		addPatient({
-			firstName: trimmedFirstName,
-			lastName: trimmedLastName,
-			age: patientAge,
-			weight: patientWeight,
+		// Check every field with the shared Zod schema
+		const result = validatePatientForm({
+			firstName,
+			lastName,
+			age,
+			weight,
 			conditions,
 			allergies,
 		});
+
+		if (!result.success) {
+			setErrors(result.errors);
+			return;
+		}
+
+		setErrors({});
+		addPatient(result.data);
 
 		navigate({ to: "/" });
 	}
@@ -108,17 +85,9 @@ function NewPatientPage() {
  */}
 				<form
 					onSubmit={handleSubmit}
+					noValidate
 					className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
 				>
-					{error && (
-						<div
-							role="alert"
-							className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive sm:col-span-2"
-						>
-							{error}
-						</div>
-					)}
-
 					{/* First Name */}
 					<div>
 						<label
@@ -130,13 +99,18 @@ function NewPatientPage() {
 
 						<input
 							id="firstName"
+							aria-invalid={Boolean(errors.firstName)}
+							aria-describedby={
+								errors.firstName ? "firstName-error" : undefined
+							}
 							type="text"
 							required
 							value={firstName}
 							onChange={(event) => setFirstName(event.target.value)}
 							placeholder="Enter first name"
-							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
 						/>
+						<FieldError id="firstName-error" message={errors.firstName} />
 					</div>
 
 					{/* Last Name */}
@@ -150,13 +124,16 @@ function NewPatientPage() {
 
 						<input
 							id="lastName"
+							aria-invalid={Boolean(errors.lastName)}
+							aria-describedby={errors.lastName ? "lastName-error" : undefined}
 							type="text"
 							required
 							value={lastName}
 							onChange={(event) => setLastName(event.target.value)}
 							placeholder="Enter last name"
-							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
 						/>
+						<FieldError id="lastName-error" message={errors.lastName} />
 					</div>
 
 					{/* Age */}
@@ -170,6 +147,8 @@ function NewPatientPage() {
 
 						<input
 							id="age"
+							aria-invalid={Boolean(errors.age)}
+							aria-describedby={errors.age ? "age-error" : undefined}
 							type="number"
 							min="1"
 							max="120"
@@ -178,8 +157,9 @@ function NewPatientPage() {
 							value={age}
 							onChange={(event) => setAge(event.target.value)}
 							placeholder="Enter age"
-							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
 						/>
+						<FieldError id="age-error" message={errors.age} />
 					</div>
 
 					{/* Weight */}
@@ -193,6 +173,8 @@ function NewPatientPage() {
 
 						<input
 							id="weight"
+							aria-invalid={Boolean(errors.weight)}
+							aria-describedby={errors.weight ? "weight-error" : undefined}
 							type="number"
 							min="0.1"
 							step="0.1"
@@ -200,20 +182,24 @@ function NewPatientPage() {
 							value={weight}
 							onChange={(event) => setWeight(event.target.value)}
 							placeholder="Enter weight in kg"
-							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
+							className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
 						/>
+						<FieldError id="weight-error" message={errors.weight} />
 					</div>
 
 					{/* Medical Conditions */}
-					<MultiSelectDropdown
-						label="Medical Conditions"
-						options={MEDICAL_CONDITIONS}
-						selectedValues={conditions}
-						onChange={(values) =>
-							setConditions(normalizeMedicalConditions(values))
-						}
-						placeholder="Select medical conditions"
-					/>
+					<div>
+						<MultiSelectDropdown
+							label="Medical Conditions"
+							options={MEDICAL_CONDITIONS}
+							selectedValues={conditions}
+							onChange={(values) =>
+								setConditions(normalizeMedicalConditions(values))
+							}
+							placeholder="Select medical conditions"
+						/>
+						<FieldError id="conditions-error" message={errors.conditions} />
+					</div>
 
 					{/* Allergies */}
 					<MultiSelectDropdown
