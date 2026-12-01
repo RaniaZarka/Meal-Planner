@@ -28,6 +28,8 @@ interface UseFoodWarningsArgs {
 	mealId: string;
 	food: Food | undefined;
 	isInMeal: boolean;
+	entryId?: string;
+	portions?: number;
 }
 
 // Checks a food's name/ingredients against allergies and its nutrients
@@ -38,6 +40,8 @@ export function useFoodWarnings({
 	mealId,
 	food,
 	isInMeal,
+	entryId,
+	portions,
 }: UseFoodWarningsArgs): { warnings: FoodWarning[]; isLoading: boolean } {
 	const patient = usePatientStore((state) => state.getPatient(patientId));
 	const foodsByMeal = useMealStore((state) => state.foodsByMeal);
@@ -115,11 +119,21 @@ export function useFoodWarnings({
 		};
 		const extra = isInMeal ? [] : [thisFood];
 
-		const mealEntries = [
-			...(foodsByMeal[`${patientId}:${mealId}`] ?? []),
+		const mealEntries: ReviewFoodEntry[] = (
+			foodsByMeal[`${patientId}:${mealId}`] ?? []
+		).map((entry) =>
+			entry.id === entryId && portions !== undefined
+				? { ...entry, portions }
+				: entry,
+		);
+		const allDayEntries: ReviewFoodEntry[] = [
+			...MEALS.flatMap((meal) =>
+				meal.id === mealId
+					? mealEntries
+					: (foodsByMeal[`${patientId}:${meal.id}`] ?? []),
+			),
 			...extra,
 		];
-		const allDayEntries = [...dayEntries, ...extra];
 
 		for (const limit of patientLimits) {
 			if (limit.max === undefined) {
@@ -160,10 +174,21 @@ export function useFoodWarnings({
 
 // The red warning box on its own, with no action buttons. Returns null
 // when there is nothing to warn about.
-export function FoodWarningsBanner({ warnings }: { warnings: FoodWarning[] }) {
+export function FoodWarningsBanner({
+	warnings,
+	action = "add",
+}: {
+	warnings: FoodWarning[];
+	action?: "add" | "increase";
+}) {
 	if (warnings.length === 0) {
 		return null;
 	}
+
+	const actionDescription =
+		action === "increase" ? "increasing the quantity" : "adding it";
+	const actionText =
+		action === "increase" ? "increase the quantity" : "add this food";
 
 	return (
 		<div
@@ -172,8 +197,8 @@ export function FoodWarningsBanner({ warnings }: { warnings: FoodWarning[] }) {
 		>
 			<h2 className="font-semibold">
 				{warnings.length === 1
-					? "Warning: check this food before adding it"
-					: `${warnings.length} warnings: check this food before adding it`}
+					? `Warning: check the limits before ${actionDescription}`
+					: `${warnings.length} warnings: check the limits before ${actionDescription}`}
 			</h2>
 
 			<ul className="mt-3 flex flex-col gap-3">
@@ -186,7 +211,7 @@ export function FoodWarningsBanner({ warnings }: { warnings: FoodWarning[] }) {
 			</ul>
 
 			<p className="mt-3 text-xs text-red-800">
-				You decide what to do. You can still add this food.
+				You decide what to do. You can still {actionText}.
 			</p>
 		</div>
 	);
