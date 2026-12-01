@@ -45,21 +45,6 @@ export function LimitOverrideEditor({
 			hasError ? "border-destructive" : "border-input"
 		}`;
 
-	const parsedMin = min.trim() === "" ? undefined : Number(min);
-	const parsedMax = max.trim() === "" ? undefined : Number(max);
-
-	// When both are set, the min has to be less than the max
-	const minNotBelowMax =
-		parsedMin !== undefined &&
-		parsedMax !== undefined &&
-		Number.isFinite(parsedMin) &&
-		Number.isFinite(parsedMax) &&
-		parsedMin >= parsedMax;
-	const errorId = `error-${idBase}`;
-	const inputClass = `mt-1 h-8 w-24 rounded-md border bg-background px-2 text-sm text-foreground ${
-		minNotBelowMax ? "border-destructive" : "border-input"
-	}`;
-
 	return (
 		<div className="mt-2 flex flex-wrap items-end gap-3">
 			<div>
