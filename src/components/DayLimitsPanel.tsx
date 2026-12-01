@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { getFoodDetails } from "@/lib/api";
+import { isNoFiberFood } from "@/lib/dayReview";
 import { evaluateDayLimit } from "@/lib/limitStatus";
 import { findLimit, getPatientLimits } from "@/lib/patientLimits";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
@@ -155,9 +156,16 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 					);
 
 					for (const nutrient of NUTRIENTS) {
-						const amount = nutrients.find(
+						const found = nutrients.find(
 							(item) => item.nutrient?.id === nutrient.id,
 						)?.amount;
+						// Animal foods and oils have no fiber (see isNoFiberFood)
+						const amount =
+							found === undefined &&
+							nutrient.key === "fiber" &&
+							isNoFiberFood(food)
+								? 0
+								: found;
 
 						if (amount === undefined) {
 							missingByNutrient[nutrient.key] = true;
@@ -199,7 +207,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	const patientLimits = getPatientLimits(patient);
 
-	// Display only nutrients with configured daily limits.
+	// Display every nutrient with a daily limit, even when some foods have no
+	// data for it (it then shows as incomplete instead of disappearing).
 	const dailyNutrients = NUTRIENTS.filter((nutrient) => {
 		const limit = findLimit(
 			patientLimits.limits,
@@ -207,11 +216,7 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 			"day",
 		);
 
-		const hasLimit = limit?.max !== undefined || limit?.min !== undefined;
-
-		const hasData = !missingNutrients[nutrient.key];
-
-		return hasLimit && hasData;
+		return limit?.max !== undefined || limit?.min !== undefined;
 	});
 
 	return (
@@ -242,7 +247,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 				const result = hasLimit
 					? evaluateDayLimit({
-							total: isMissing ? null : total,
+							// Foods with no data count as 0 (the note below says so)
+							total,
 							min: limit?.min,
 							max: limit?.max,
 							dayFinished,
@@ -266,21 +272,21 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 						</div>
 
 						<p className="text-xs">
-							{isMissing ? (
-								<span className="text-muted-foreground">Data unavailable</span>
-							) : (
-								<>
-									{total.toFixed(1)} {nutrient.unit}
-									{limit?.min !== undefined && limit?.max !== undefined
-										? ` / ${limit.min}–${limit.max} ${limit.unit}`
-										: limit?.max !== undefined
-											? ` / ${limit.max} ${limit.unit} max`
-											: limit?.min !== undefined
-												? ` / ${limit.min} ${limit.unit} min`
-												: " consumed"}
-								</>
-							)}
+							{total.toFixed(1)} {nutrient.unit}
+							{limit?.min !== undefined && limit?.max !== undefined
+								? ` / ${limit.min}–${limit.max} ${limit.unit}`
+								: limit?.max !== undefined
+									? ` / ${limit.max} ${limit.unit} max`
+									: limit?.min !== undefined
+										? ` / ${limit.min} ${limit.unit} min`
+										: " consumed"}
 						</p>
+
+						{isMissing && (
+							<p className="text-xs text-muted-foreground">
+								Some added foods have no {nutrient.label.toLowerCase()} data
+							</p>
+						)}
 
 						{hasLimit && (
 							<LimitProgressBar

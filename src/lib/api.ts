@@ -11,6 +11,8 @@ export interface Food {
 	dataType?: string;
 	brandOwner?: string;
 	ingredients?: string;
+	// Only on the food details endpoint (search returns a plain string)
+	foodCategory?: { description?: string };
 	foodNutrients?: FoodNutrient[];
 }
 
@@ -34,12 +36,13 @@ const GENERIC_DATA_TYPES = ["Foundation", "SR Legacy"];
 // How many results to show, and how many to ask USDA for so there are
 // still enough left after the filters below remove some
 // (baby food, mixed dishes, other main foods and duplicate names)
-const RESULT_LIMIT = 25;
-const FETCH_SIZE = 100;
+// 200 is the most USDA allows per request.
+const RESULT_LIMIT = 100;
+const FETCH_SIZE = 200;
 
 // The search endpoint lists nutrients in a flat format,
 // different from the food details endpoint
-interface SearchFood extends Omit<Food, "foodNutrients"> {
+interface SearchFood extends Omit<Food, "foodNutrients" | "foodCategory"> {
 	foodCategory?: string;
 	foodNutrients?: unknown[];
 }
@@ -97,7 +100,13 @@ export async function searchFoods(
 			return true;
 		})
 		.slice(0, RESULT_LIMIT)
-		.map(({ foodNutrients: _searchNutrients, ...food }) => food);
+		.map(
+			({
+				foodNutrients: _searchNutrients,
+				foodCategory: _searchCategory,
+				...food
+			}) => food,
+		);
 }
 
 // Retrieve details for a specific food
