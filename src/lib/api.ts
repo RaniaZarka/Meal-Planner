@@ -36,8 +36,9 @@ const GENERIC_DATA_TYPES = ["Foundation", "SR Legacy"];
 // How many results to show, and how many to ask USDA for so there are
 // still enough left after the filters below remove some
 // (baby food, mixed dishes, other main foods and duplicate names)
-const RESULT_LIMIT = 25;
-const FETCH_SIZE = 100;
+// 200 is the most USDA allows per request.
+const RESULT_LIMIT = 100;
+const FETCH_SIZE = 200;
 
 // The search endpoint lists nutrients in a flat format,
 // different from the food details endpoint

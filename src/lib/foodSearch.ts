@@ -11,11 +11,12 @@ export interface SearchResultFood {
 
 // Categories of mixed dishes, sweets and restaurant food. Anything not on
 // this list is kept, so a category we don't know about is never hidden.
+// "Baked Products" is NOT here: USDA files all breads under it. Rule 1
+// still keeps cakes and pies out of searches like "bread" or "apple".
 const MIXED_FOOD_CATEGORIES = [
 	"fast foods",
 	"restaurant foods",
 	"meals, entrees, and side dishes",
-	"baked products",
 	"sweets",
 	"snacks",
 	"soups, sauces, and gravies",
