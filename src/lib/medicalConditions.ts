@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export const MEDICAL_CONDITIONS = [
 	"Type 2 diabetes",
 	"Type 1 diabetes",
@@ -49,20 +51,27 @@ export function normalizeMedicalConditions(conditions: string[]): string[] {
 	return normalized;
 }
 
+const countInGroup = (conditions: string[], group: ExclusiveConditionGroup) =>
+	conditions.filter((condition) => getExclusiveGroup(condition) === group)
+		.length;
+
+// Zod rules for a patient's conditions: at most one diabetes type and at
+// most one kidney disease stage. Text is accepted (not only the list
+// above), so older saved patients with "CKD stage 4" still pass.
+export const medicalConditionsSchema = z
+	.array(z.string().trim().min(1))
+	.refine(
+		(conditions) => countInGroup(conditions, "diabetes") <= 1,
+		"Select only one diabetes type.",
+	)
+	.refine(
+		(conditions) => countInGroup(conditions, "kidneyDiseaseStage") <= 1,
+		"Select only one kidney disease stage.",
+	);
+
+// The first error message, or null when the conditions are fine.
+// Runs the Zod schema above.
 export function validateMedicalConditions(conditions: string[]): string | null {
-	const diabetesCount = conditions.filter(
-		(condition) => getExclusiveGroup(condition) === "diabetes",
-	).length;
-	if (diabetesCount > 1) {
-		return "Select only one diabetes type.";
-	}
-
-	const kidneyStageCount = conditions.filter(
-		(condition) => getExclusiveGroup(condition) === "kidneyDiseaseStage",
-	).length;
-	if (kidneyStageCount > 1) {
-		return "Select only one kidney disease stage.";
-	}
-
-	return null;
+	const result = medicalConditionsSchema.safeParse(conditions);
+	return result.success ? null : (result.error.issues[0]?.message ?? null);
 }
