@@ -6,6 +6,7 @@ import {
 	CircleCheck,
 	Clock,
 	Search,
+	TriangleAlert,
 	X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -399,7 +400,7 @@ function MealCard({
 
 								<Button
 									size="sm"
-									variant="outline"
+									className="font-semibold"
 									onClick={() => setPendingFoodId(food.fdcId)}
 								>
 									Add
@@ -428,9 +429,16 @@ function MealCard({
 												mealId,
 												foodId: String(entry.fdcId),
 											}}
-											className="text-sm font-medium hover:underline"
+											className="inline-flex items-center gap-2 text-sm font-medium hover:underline"
 										>
 											{entry.description}
+
+											{(entry.acceptedWarnings?.length ?? 0) > 0 && (
+												<TriangleAlert
+													className="size-4 shrink-0 text-amber-600"
+													aria-label="Food added with accepted warnings"
+												/>
+											)}
 										</Link>
 
 										{entry.acceptedWarnings &&
@@ -454,7 +462,7 @@ function MealCard({
 											size="icon-xs"
 											variant="outline"
 											disabled={(entry.portions ?? 1) <= 0.25}
-											aria-label={`Decrease portions of ${entry.description}`}
+											aria-label={`Decrease quantity of ${entry.description}`}
 											onClick={() =>
 												updatePortions(
 													patientId,
@@ -467,14 +475,14 @@ function MealCard({
 											−
 										</Button>
 
-										<span className="min-w-9 text-center text-xs">
-											×{entry.portions ?? 1}
+										<span className="min-w-16 text-center text-xs font-medium">
+											{(entry.portions ?? 1) * 100} g
 										</span>
 
 										<Button
 											size="icon-xs"
 											variant="outline"
-											aria-label={`Increase portions of ${entry.description}`}
+											aria-label={`Increase quantity of ${entry.description}`}
 											onClick={() =>
 												updatePortions(
 													patientId,

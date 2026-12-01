@@ -1,3 +1,5 @@
+import { pickPlainFoods } from "./foodSearch";
+
 const BASE_URL = "https://api.nal.usda.gov/fdc/v1";
 
 const API_KEY = import.meta.env.VITE_USDA_API_KEY;
@@ -31,9 +33,9 @@ const GENERIC_DATA_TYPES = ["Foundation", "SR Legacy"];
 
 // How many results to show, and how many to ask USDA for so there are
 // still enough left after the filters below remove some
-// (baby food and duplicate names)
+// (baby food, mixed dishes, other main foods and duplicate names)
 const RESULT_LIMIT = 25;
-const FETCH_SIZE = 50;
+const FETCH_SIZE = 100;
 
 // The search endpoint lists nutrients in a flat format,
 // different from the food details endpoint
@@ -83,8 +85,11 @@ export async function searchFoods(
 	// sometimes list the same food twice)
 	const seenNames = new Set<string>();
 
-	return foods
-		.filter((food) => !isBabyFood(food))
+	// Plain foods only, plainest first (see foodSearch.ts)
+	return pickPlainFoods(
+		foods.filter((food) => !isBabyFood(food)),
+		query,
+	)
 		.filter((food) => {
 			const name = food.description.trim().toLowerCase();
 			if (seenNames.has(name)) return false;
