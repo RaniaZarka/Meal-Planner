@@ -11,6 +11,8 @@ export interface Food {
 	dataType?: string;
 	brandOwner?: string;
 	ingredients?: string;
+	// Only on the food details endpoint (search returns a plain string)
+	foodCategory?: { description?: string };
 	foodNutrients?: FoodNutrient[];
 }
 
@@ -39,7 +41,7 @@ const FETCH_SIZE = 100;
 
 // The search endpoint lists nutrients in a flat format,
 // different from the food details endpoint
-interface SearchFood extends Omit<Food, "foodNutrients"> {
+interface SearchFood extends Omit<Food, "foodNutrients" | "foodCategory"> {
 	foodCategory?: string;
 	foodNutrients?: unknown[];
 }
@@ -97,7 +99,13 @@ export async function searchFoods(
 			return true;
 		})
 		.slice(0, RESULT_LIMIT)
-		.map(({ foodNutrients: _searchNutrients, ...food }) => food);
+		.map(
+			({
+				foodNutrients: _searchNutrients,
+				foodCategory: _searchCategory,
+				...food
+			}) => food,
+		);
 }
 
 // Retrieve details for a specific food
