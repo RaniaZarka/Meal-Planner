@@ -400,7 +400,7 @@ function MealCard({
 
 								<Button
 									size="sm"
-									variant="outline"
+									className="font-semibold"
 									onClick={() => setPendingFoodId(food.fdcId)}
 								>
 									Add
