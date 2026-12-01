@@ -9,7 +9,7 @@ import {
 	TriangleAlert,
 	X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
 import { FoodWarningsBanner, useFoodWarnings } from "@/components/FoodWarnings";
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
 import { type Food, getFoodDetails, searchFoods } from "@/lib/api";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
-import { useMealStore } from "@/stores/mealStore";
+import { type MealFoodEntry, useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/$patientId/meals/$mealId/")({
@@ -182,8 +182,6 @@ function MealCard({
 
 	const mealFoods = useMealStore((state) => state.getFoods(patientId, mealId));
 	const addFood = useMealStore((state) => state.addFood);
-	const removeFood = useMealStore((state) => state.removeFood);
-	const updatePortions = useMealStore((state) => state.updatePortions);
 
 	// Each meal has its own search box
 	const [searchTerm, setSearchTerm] = useState("");
@@ -417,95 +415,12 @@ function MealCard({
 					{mealFoods.length > 0 && (
 						<ul className="space-y-1">
 							{mealFoods.map((entry) => (
-								<li
+								<MealFoodItem
 									key={entry.id}
-									className="flex flex-wrap items-center justify-between gap-2 py-1.5"
-								>
-									<div className="min-w-0 flex-1">
-										<Link
-											to="/patients/$patientId/meals/$mealId/food/$foodId"
-											params={{
-												patientId,
-												mealId,
-												foodId: String(entry.fdcId),
-											}}
-											className="inline-flex items-center gap-2 text-sm font-medium hover:underline"
-										>
-											{entry.description}
-
-											{(entry.acceptedWarnings?.length ?? 0) > 0 && (
-												<TriangleAlert
-													className="size-4 shrink-0 text-amber-600"
-													aria-label="Food added with accepted warnings"
-												/>
-											)}
-										</Link>
-
-										{entry.acceptedWarnings &&
-											entry.acceptedWarnings.length > 0 && (
-												<div className="mt-1">
-													<span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
-														Accepted
-													</span>
-													<ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
-														{entry.acceptedWarnings.map((warning) => (
-															<li key={warning}>{warning}</li>
-														))}
-													</ul>
-												</div>
-											)}
-									</div>
-
-									{/* Portions and remove */}
-									<div className="flex items-center gap-1">
-										<Button
-											size="icon-xs"
-											variant="outline"
-											disabled={(entry.portions ?? 1) <= 0.25}
-											aria-label={`Decrease quantity of ${entry.description}`}
-											onClick={() =>
-												updatePortions(
-													patientId,
-													mealId,
-													entry.id,
-													(entry.portions ?? 1) - 0.25,
-												)
-											}
-										>
-											−
-										</Button>
-
-										<span className="min-w-16 text-center text-xs font-medium">
-											{(entry.portions ?? 1) * 100} g
-										</span>
-
-										<Button
-											size="icon-xs"
-											variant="outline"
-											aria-label={`Increase quantity of ${entry.description}`}
-											onClick={() =>
-												updatePortions(
-													patientId,
-													mealId,
-													entry.id,
-													(entry.portions ?? 1) + 0.25,
-												)
-											}
-										>
-											+
-										</Button>
-
-										<Button
-											size="xs"
-											variant="outline"
-											className="ml-1"
-											onClick={() => removeFood(patientId, mealId, entry.id)}
-										>
-											<X />
-											Remove
-										</Button>
-									</div>
-								</li>
+									patientId={patientId}
+									mealId={mealId}
+									entry={entry}
+								/>
 							))}
 						</ul>
 					)}
@@ -515,5 +430,261 @@ function MealCard({
 				</div>
 			)}
 		</section>
+	);
+}
+
+function MealFoodItem({
+	patientId,
+	mealId,
+	entry,
+}: {
+	patientId: string;
+	mealId: MealId;
+	entry: MealFoodEntry;
+}) {
+	const updatePortions = useMealStore((state) => state.updatePortions);
+	const removeFood = useMealStore((state) => state.removeFood);
+	const [pendingPortions, setPendingPortions] = useState<number | null>(null);
+	const currentPortions = entry.portions ?? 1;
+	const currentGrams = Math.round(currentPortions * 100);
+	const [quantityDraft, setQuantityDraft] = useState(String(currentGrams));
+
+	useEffect(() => {
+		setQuantityDraft(String(currentGrams));
+	}, [currentGrams]);
+
+	const commitQuantityDraft = () => {
+		const grams = Number(quantityDraft);
+		if (!Number.isFinite(grams) || grams < 25) {
+			setQuantityDraft(String(currentGrams));
+			return;
+		}
+
+		const nextPortions = grams / 100;
+		if (nextPortions === currentPortions) {
+			setQuantityDraft(String(currentGrams));
+		} else if (nextPortions > currentPortions) {
+			setPendingPortions(nextPortions);
+		} else {
+			updatePortions(patientId, mealId, entry.id, nextPortions);
+		}
+	};
+
+	const applyIncrease = useCallback(
+		(acceptedWarnings: string[]) => {
+			if (pendingPortions === null) return;
+
+			updatePortions(
+				patientId,
+				mealId,
+				entry.id,
+				pendingPortions,
+				acceptedWarnings,
+			);
+			setPendingPortions(null);
+		},
+		[pendingPortions, patientId, mealId, entry.id, updatePortions],
+	);
+
+	return (
+		<li className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+			<div className="min-w-0 flex-1">
+				<Link
+					to="/patients/$patientId/meals/$mealId/food/$foodId"
+					params={{
+						patientId,
+						mealId,
+						foodId: String(entry.fdcId),
+					}}
+					className="inline-flex items-center gap-2 text-sm font-medium hover:underline"
+				>
+					{entry.description}
+
+					{(entry.acceptedWarnings?.length ?? 0) > 0 && (
+						<TriangleAlert
+							className="size-4 shrink-0 text-amber-600"
+							aria-label="Food added with accepted warnings"
+						/>
+					)}
+				</Link>
+
+				{entry.acceptedWarnings && entry.acceptedWarnings.length > 0 && (
+					<div className="mt-1">
+						<span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+							Accepted
+						</span>
+						<ul className="mt-1 list-disc pl-4 text-xs text-muted-foreground">
+							{entry.acceptedWarnings.map((warning) => (
+								<li key={warning}>{warning}</li>
+							))}
+						</ul>
+					</div>
+				)}
+			</div>
+
+			<div className="flex items-center gap-1">
+				<Button
+					size="icon-xs"
+					variant="outline"
+					disabled={
+						currentPortions <= 0.25 ||
+						pendingPortions !== null ||
+						quantityDraft !== String(currentGrams)
+					}
+					aria-label={`Decrease quantity of ${entry.description}`}
+					onClick={() =>
+						updatePortions(patientId, mealId, entry.id, currentPortions - 0.25)
+					}
+				>
+					−
+				</Button>
+
+				<Input
+					type="number"
+					min={25}
+					step={1}
+					value={quantityDraft}
+					disabled={pendingPortions !== null}
+					aria-label={`Quantity in grams of ${entry.description}`}
+					className="h-8 w-16 px-1 text-center text-xs font-medium"
+					onChange={(event) => setQuantityDraft(event.target.value)}
+					onBlur={commitQuantityDraft}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") {
+							event.currentTarget.blur();
+						}
+					}}
+				/>
+				<span className="text-xs font-medium">g</span>
+
+				<Button
+					size="icon-xs"
+					variant="outline"
+					disabled={
+						pendingPortions !== null || quantityDraft !== String(currentGrams)
+					}
+					aria-label={`Increase quantity of ${entry.description}`}
+					onClick={() => setPendingPortions(currentPortions + 0.25)}
+				>
+					+
+				</Button>
+
+				<Button
+					size="xs"
+					variant="outline"
+					className="ml-1"
+					disabled={
+						pendingPortions !== null || quantityDraft !== String(currentGrams)
+					}
+					onClick={() => removeFood(patientId, mealId, entry.id)}
+				>
+					<X />
+					Remove
+				</Button>
+			</div>
+
+			{pendingPortions !== null && (
+				<QuantityIncreasePrompt
+					patientId={patientId}
+					mealId={mealId}
+					entry={entry}
+					portions={pendingPortions}
+					onCancel={() => {
+						setPendingPortions(null);
+						setQuantityDraft(String(currentGrams));
+					}}
+					onConfirm={applyIncrease}
+				/>
+			)}
+		</li>
+	);
+}
+
+function QuantityIncreasePrompt({
+	patientId,
+	mealId,
+	entry,
+	portions,
+	onCancel,
+	onConfirm,
+}: {
+	patientId: string;
+	mealId: string;
+	entry: MealFoodEntry;
+	portions: number;
+	onCancel: () => void;
+	onConfirm: (acceptedWarnings: string[]) => void;
+}) {
+	const foodQuery = useQuery({
+		queryKey: ["foodDetails", entry.fdcId],
+		queryFn: () => getFoodDetails(entry.fdcId),
+		staleTime: Number.POSITIVE_INFINITY,
+	});
+
+	const pendingWarnings = useFoodWarnings({
+		patientId,
+		mealId,
+		food: foodQuery.data,
+		isInMeal: true,
+		entryId: entry.id,
+		portions,
+	});
+	const limitWarnings = pendingWarnings.warnings.filter((warning) =>
+		warning.id.startsWith("limit-"),
+	);
+	const isLoading = foodQuery.isPending || pendingWarnings.isLoading;
+
+	useEffect(() => {
+		if (isLoading || !foodQuery.data || limitWarnings.length > 0) {
+			return;
+		}
+
+		onConfirm([]);
+	}, [foodQuery.data, isLoading, limitWarnings.length, onConfirm]);
+
+	if (foodQuery.isError) {
+		return (
+			<div className="w-full space-y-2 rounded-lg border border-border p-3">
+				<p role="alert">
+					Couldn&apos;t check limits. Quantity wasn&apos;t changed.
+				</p>
+				<Button size="sm" variant="outline" onClick={onCancel}>
+					Cancel
+				</Button>
+			</div>
+		);
+	}
+
+	if (isLoading) {
+		return (
+			<p role="status" className="w-full text-sm text-muted-foreground">
+				Checking limits…
+			</p>
+		);
+	}
+
+	if (limitWarnings.length === 0) {
+		return null;
+	}
+
+	return (
+		<div className="w-full space-y-2 rounded-lg border border-border p-3">
+			<FoodWarningsBanner warnings={limitWarnings} action="increase" />
+			<div className="flex flex-wrap gap-2">
+				<Button
+					size="sm"
+					onClick={() =>
+						onConfirm(
+							limitWarnings.map(({ title, detail }) => `${title}: ${detail}`),
+						)
+					}
+				>
+					Increase anyway
+				</Button>
+				<Button size="sm" variant="outline" onClick={onCancel}>
+					Cancel
+				</Button>
+			</div>
+		</div>
 	);
 }

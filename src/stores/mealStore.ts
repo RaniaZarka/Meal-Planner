@@ -33,6 +33,7 @@ type MealStore = {
 		mealId: string,
 		entryId: string,
 		portions: number,
+		acceptedWarnings?: string[],
 	) => void;
 
 	getFoods: (patientId: string, mealId: string) => MealFoodEntry[];
@@ -100,7 +101,13 @@ export const useMealStore = create<MealStore>()(
 				}));
 			},
 
-			updatePortions: (patientId, mealId, entryId, portions) => {
+			updatePortions: (
+				patientId,
+				mealId,
+				entryId,
+				portions,
+				acceptedWarnings,
+			) => {
 				const key = toMealKey(patientId, mealId);
 
 				set((state) => ({
@@ -108,7 +115,20 @@ export const useMealStore = create<MealStore>()(
 						...state.foodsByMeal,
 						[key]: (state.foodsByMeal[key] ?? []).map((entry) =>
 							entry.id === entryId
-								? { ...entry, portions: Math.max(0.25, portions) }
+								? {
+										...entry,
+										portions: Math.max(0.25, portions),
+										...(acceptedWarnings?.length
+											? {
+													acceptedWarnings: [
+														...new Set([
+															...(entry.acceptedWarnings ?? []),
+															...acceptedWarnings,
+														]),
+													],
+												}
+											: {}),
+									}
 								: entry,
 						),
 					},
