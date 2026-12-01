@@ -454,7 +454,7 @@ function MealCard({
 											size="icon-xs"
 											variant="outline"
 											disabled={(entry.portions ?? 1) <= 0.25}
-											aria-label={`Decrease portions of ${entry.description}`}
+											aria-label={`Decrease quantity of ${entry.description}`}
 											onClick={() =>
 												updatePortions(
 													patientId,
@@ -467,14 +467,14 @@ function MealCard({
 											−
 										</Button>
 
-										<span className="min-w-9 text-center text-xs">
-											×{entry.portions ?? 1}
+										<span className="min-w-16 text-center text-xs font-medium">
+											{(entry.portions ?? 1) * 100} g
 										</span>
 
 										<Button
 											size="icon-xs"
 											variant="outline"
-											aria-label={`Increase portions of ${entry.description}`}
+											aria-label={`Increase quantity of ${entry.description}`}
 											onClick={() =>
 												updatePortions(
 													patientId,
