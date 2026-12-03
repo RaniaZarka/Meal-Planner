@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { getFoodDetails } from "@/lib/api";
 import { isNoFiberFood } from "@/lib/dayReview";
 import { evaluateDayLimit } from "@/lib/limitStatus";
@@ -160,13 +161,9 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 					);
 
 					for (const nutrient of NUTRIENTS) {
-						let found: number | undefined;
-						for (const id of nutrient.ids) {
-							found = nutrients.find(
-								(item) => item.nutrient?.id === id,
-							)?.amount;
-							if (found !== undefined) break;
-						}
+						const found = nutrients.find(
+							(item) => item.nutrient?.id === nutrient.id,
+						)?.amount;
 						// Animal foods and oils have no fiber (see isNoFiberFood)
 						const amount =
 							found === undefined &&
@@ -229,11 +226,7 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	return (
 		<div className="space-y-2">
-			{loading && (
-				<p className="text-sm text-muted-foreground">
-					Updating nutrient totals...
-				</p>
-			)}
+			{loading && <LoadingSpinner label="Updating nutrient totals..." />}
 
 			{dailyNutrients.length === 0 && (
 				<p className="text-sm text-muted-foreground">

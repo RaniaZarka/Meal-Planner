@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { getFoodDetails } from "@/lib/api";
 import { missingDataText, sumNutrient } from "@/lib/dayReview";
 import { getPatientLimits } from "@/lib/patientLimits";
@@ -50,11 +51,7 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 		<div className="space-y-3 border-t border-border pt-3">
 			<h3 className="font-semibold">Meal limits</h3>
 
-			{stillLoading && (
-				<p className="text-sm text-muted-foreground">
-					Updating nutrient totals...
-				</p>
-			)}
+			{stillLoading && <LoadingSpinner label="Updating nutrient totals..." />}
 
 			{mealLimits.map((limit) => {
 				// A food with no value is listed by name, never counted as zero
