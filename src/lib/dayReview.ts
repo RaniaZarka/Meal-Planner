@@ -22,7 +22,7 @@ export interface ReviewFoodEntry {
 // Fluid uses USDA "Water" (id 1051). It comes in grams, and 1 g of water = 1 ml.
 const NUTRIENT_IDS: Record<Nutrient, number[]> = {
 	carbs: [1005, 1050],
-	fiber: [1079],
+	fiber: [1079, 2033],
 	sodium: [1093],
 	protein: [1003],
 	potassium: [1092],
@@ -44,7 +44,26 @@ export const NUTRIENT_LABELS: Record<Nutrient, string> = {
 	fluid: "Fluid",
 };
 
-// Returns undefined when the food has no value, so it is never counted as zero
+// Fiber only comes from plants. USDA's Foundation foods in these categories
+// leave fiber out instead of listing 0, so a missing value here means 0.
+const NO_FIBER_CATEGORIES = [
+	"dairy and egg products",
+	"poultry products",
+	"pork products",
+	"beef products",
+	"lamb, veal, and game products",
+	"finfish and shellfish products",
+	"sausages and luncheon meats",
+	"fats and oils",
+];
+
+export const isNoFiberFood = (food: Food) =>
+	NO_FIBER_CATEGORIES.includes(
+		(food.foodCategory?.description ?? "").toLowerCase(),
+	);
+
+// Returns undefined when the food has no value, so it is never counted as
+// zero. The one exception is fiber in animal foods and oils (see above).
 export const getNutrientAmount = (
 	food: Food,
 	nutrient: Nutrient,
@@ -55,6 +74,7 @@ export const getNutrientAmount = (
 		)?.amount;
 		if (amount !== undefined) return amount;
 	}
+	if (nutrient === "fiber" && isNoFiberFood(food)) return 0;
 	return undefined;
 };
 

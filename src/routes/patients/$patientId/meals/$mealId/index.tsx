@@ -22,7 +22,11 @@ import { Input } from "@/components/ui/input";
 import { checkFoodAllergies } from "@/lib/allergyCheck";
 import { type Food, getFoodDetails, searchFoods } from "@/lib/api";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
-import { type MealFoodEntry, useMealStore } from "@/stores/mealStore";
+import {
+	isLimitWarningText,
+	type MealFoodEntry,
+	useMealStore,
+} from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
 
 export const Route = createFileRoute("/patients/$patientId/meals/$mealId/")({
@@ -31,6 +35,12 @@ export const Route = createFileRoute("/patients/$patientId/meals/$mealId/")({
 
 const MIN_SEARCH_LENGTH = 2;
 const DEBOUNCE_MS = 300;
+
+// + and − change the amount by 5 g. Amounts are stored as portions of
+// 100 g, so they are worked out in whole grams to avoid 0.30000000004.
+const STEP_GRAMS = 5;
+const MIN_GRAMS = 5;
+const toGrams = (portions: number) => Math.round(portions * 100);
 
 const MEALS = [
 	{ id: "breakfast", name: "Breakfast" },
@@ -447,18 +457,54 @@ function MealFoodItem({
 }) {
 	const updatePortions = useMealStore((state) => state.updatePortions);
 	const removeFood = useMealStore((state) => state.removeFood);
+	// A bigger amount waiting for "Add anyway". It is not saved (and not
+	// counted in the limits) until then.
 	const [pendingPortions, setPendingPortions] = useState<number | null>(null);
 	const currentPortions = entry.portions ?? 1;
-	const currentGrams = Math.round(currentPortions * 100);
+	const currentGrams = toGrams(currentPortions);
+	const pendingGrams =
+		pendingPortions === null ? null : toGrams(pendingPortions);
 	const [quantityDraft, setQuantityDraft] = useState(String(currentGrams));
+	// The dietitian is typing a new amount that isn't committed yet
+	const isTyping =
+		pendingPortions === null && quantityDraft !== String(currentGrams);
 
 	useEffect(() => {
 		setQuantityDraft(String(currentGrams));
 	}, [currentGrams]);
 
+	// While a warning is open, + adds 5 g to the waiting amount, so the same
+	// warning just updates its numbers
+	const increase = () => {
+		const baseGrams = pendingGrams ?? currentGrams;
+		setPendingPortions((baseGrams + STEP_GRAMS) / 100);
+	};
+
+	// Less food can't push a limit over, so − saves right away. While a
+	// warning is open, it takes 5 g off the waiting amount instead.
+	const decrease = () => {
+		if (pendingGrams === null) {
+			updatePortions(
+				patientId,
+				mealId,
+				entry.id,
+				(currentGrams - STEP_GRAMS) / 100,
+			);
+			return;
+		}
+
+		const nextGrams = pendingGrams - STEP_GRAMS;
+		if (nextGrams <= currentGrams) {
+			setPendingPortions(null);
+			setQuantityDraft(String(currentGrams));
+		} else {
+			setPendingPortions(nextGrams / 100);
+		}
+	};
+
 	const commitQuantityDraft = () => {
 		const grams = Number(quantityDraft);
-		if (!Number.isFinite(grams) || grams < 25) {
+		if (!Number.isFinite(grams) || grams < MIN_GRAMS) {
 			setQuantityDraft(String(currentGrams));
 			return;
 		}
@@ -491,6 +537,16 @@ function MealFoodItem({
 
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+			{/* Drops accepted limit warnings once the limit is no longer over */}
+			{pendingPortions === null &&
+				(entry.acceptedWarnings ?? []).some(isLimitWarningText) && (
+					<AcceptedLimitWarningsSync
+						patientId={patientId}
+						mealId={mealId}
+						entry={entry}
+					/>
+				)}
+
 			<div className="min-w-0 flex-1">
 				<Link
 					to="/patients/$patientId/meals/$mealId/food/$foodId"
@@ -530,23 +586,19 @@ function MealFoodItem({
 					size="icon-xs"
 					variant="outline"
 					disabled={
-						currentPortions <= 0.25 ||
-						pendingPortions !== null ||
-						quantityDraft !== String(currentGrams)
+						isTyping || (pendingPortions === null && currentGrams <= MIN_GRAMS)
 					}
-					aria-label={`Decrease quantity of ${entry.description}`}
-					onClick={() =>
-						updatePortions(patientId, mealId, entry.id, currentPortions - 0.25)
-					}
+					aria-label={`Decrease ${entry.description} by ${STEP_GRAMS} g`}
+					onClick={decrease}
 				>
 					−
 				</Button>
 
 				<Input
 					type="number"
-					min={25}
+					min={MIN_GRAMS}
 					step={1}
-					value={quantityDraft}
+					value={pendingGrams === null ? quantityDraft : String(pendingGrams)}
 					disabled={pendingPortions !== null}
 					aria-label={`Quantity in grams of ${entry.description}`}
 					className="h-8 w-16 px-1 text-center text-xs font-medium"
@@ -563,11 +615,9 @@ function MealFoodItem({
 				<Button
 					size="icon-xs"
 					variant="outline"
-					disabled={
-						pendingPortions !== null || quantityDraft !== String(currentGrams)
-					}
-					aria-label={`Increase quantity of ${entry.description}`}
-					onClick={() => setPendingPortions(currentPortions + 0.25)}
+					disabled={isTyping}
+					aria-label={`Increase ${entry.description} by ${STEP_GRAMS} g`}
+					onClick={increase}
 				>
 					+
 				</Button>
@@ -591,6 +641,7 @@ function MealFoodItem({
 					patientId={patientId}
 					mealId={mealId}
 					entry={entry}
+					currentGrams={currentGrams}
 					portions={pendingPortions}
 					onCancel={() => {
 						setPendingPortions(null);
@@ -603,10 +654,67 @@ function MealFoodItem({
 	);
 }
 
+// No UI. Rechecks this food against the limits whenever the meals change
+// (a food removed, an amount lowered). An accepted limit warning that is
+// no longer over is removed, and one that is still over gets new numbers.
+function AcceptedLimitWarningsSync({
+	patientId,
+	mealId,
+	entry,
+}: {
+	patientId: string;
+	mealId: string;
+	entry: MealFoodEntry;
+}) {
+	const syncLimitWarnings = useMealStore((state) => state.syncLimitWarnings);
+
+	const foodQuery = useQuery({
+		queryKey: ["foodDetails", entry.fdcId],
+		queryFn: () => getFoodDetails(entry.fdcId),
+		staleTime: Number.POSITIVE_INFINITY,
+	});
+
+	const { warnings, isLoading } = useFoodWarnings({
+		patientId,
+		mealId,
+		food: foodQuery.data,
+		isInMeal: true,
+	});
+
+	// The limits this food is over right now, as saved text
+	const limitWarningsNow = JSON.stringify(
+		warnings
+			.filter((warning) => warning.id.startsWith("limit-"))
+			.map(({ title, detail }) => `${title}: ${detail}`),
+	);
+	const isReady = foodQuery.data !== undefined && !isLoading;
+
+	useEffect(() => {
+		if (isReady) {
+			syncLimitWarnings(
+				patientId,
+				mealId,
+				entry.id,
+				JSON.parse(limitWarningsNow),
+			);
+		}
+	}, [
+		isReady,
+		limitWarningsNow,
+		patientId,
+		mealId,
+		entry.id,
+		syncLimitWarnings,
+	]);
+
+	return null;
+}
+
 function QuantityIncreasePrompt({
 	patientId,
 	mealId,
 	entry,
+	currentGrams,
 	portions,
 	onCancel,
 	onConfirm,
@@ -614,6 +722,7 @@ function QuantityIncreasePrompt({
 	patientId: string;
 	mealId: string;
 	entry: MealFoodEntry;
+	currentGrams: number;
 	portions: number;
 	onCancel: () => void;
 	onConfirm: (acceptedWarnings: string[]) => void;
@@ -658,8 +767,14 @@ function QuantityIncreasePrompt({
 		);
 	}
 
+	// Only on the first check. After that the warning stays up and just
+	// updates its numbers while + is clicked.
 	if (isLoading && limitWarnings.length === 0) {
-		return <LoadingSpinner label="Checking limits..." className="w-full" />;
+		return (
+			<p role="status" className="w-full text-sm text-muted-foreground">
+				Checking limits…
+			</p>
+		);
 	}
 
 	if (limitWarnings.length === 0) {
@@ -668,17 +783,22 @@ function QuantityIncreasePrompt({
 
 	return (
 		<div className="w-full space-y-2 rounded-lg border border-border p-3">
+			<p className="text-sm font-medium">
+				New amount: {toGrams(portions)} g (+{toGrams(portions) - currentGrams}{" "}
+				g). Not saved until you click Add anyway.
+			</p>
 			<FoodWarningsBanner warnings={limitWarnings} action="increase" />
 			<div className="flex flex-wrap gap-2">
 				<Button
 					size="sm"
+					disabled={isLoading}
 					onClick={() =>
 						onConfirm(
 							limitWarnings.map(({ title, detail }) => `${title}: ${detail}`),
 						)
 					}
 				>
-					Increase anyway
+					Add anyway
 				</Button>
 				<Button size="sm" variant="outline" onClick={onCancel}>
 					Cancel

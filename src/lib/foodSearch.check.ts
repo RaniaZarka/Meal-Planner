@@ -127,6 +127,22 @@ check(
 	"processed last",
 	results[results.length - 1] === "Chicken, breaded, frozen, heated",
 );
+const breadResults = pickPlainFoods(
+	[
+		food("Bread, whole-wheat, commercially prepared", "Baked Products"),
+		food("Bread, rye", "Baked Products"),
+		food("Cake, pound, commercially prepared", "Baked Products"),
+		food("Fast foods, chicken, breaded and fried", "Fast Foods"),
+	],
+	"bread",
+).map((item) => item.description);
+
+check("bread keeps breads from Baked Products", breadResults.length === 2);
+check(
+	"bread drops cake",
+	!breadResults.includes("Cake, pound, commercially prepared"),
+);
+
 check(
 	"unusual search still returns results",
 	pickPlainFoods([food("Tofu, raw, firm", "Legumes")], "bean curd").length ===
