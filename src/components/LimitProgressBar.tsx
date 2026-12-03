@@ -12,6 +12,7 @@ const barStyles: Record<LimitStatus, string> = {
 	"not-tracked": "bg-muted-foreground/30",
 	incomplete: "bg-orange-400",
 	"needs-more": "bg-sky-500",
+	"below-minimum": "bg-red-500",
 };
 export function LimitProgressBar({
 	percentage,

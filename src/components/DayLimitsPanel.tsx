@@ -14,21 +14,25 @@ interface DayLimitsPanelProps {
 	patientId: string;
 }
 
+// USDA reports some nutrients under different ids depending on the food
+// (for example energy as 1008, 2047 or 2048). Each entry lists every id
+// to try, in priority order, so a food isn't wrongly treated as "no data"
+// just because it uses a different id than usual.
 const NUTRIENTS = [
-	{ key: "energy", label: "Calories", id: 2047, unit: "kcal" },
-	{ key: "protein", label: "Protein", id: 1003, unit: "g" },
-	{ key: "carbs", label: "Carbohydrates", id: 1005, unit: "g" },
-	{ key: "fat", label: "Total fat", id: 1004, unit: "g" },
-	{ key: "saturatedFat", label: "Saturated fat", id: 1258, unit: "g" },
-	{ key: "fiber", label: "Fibre", id: 1079, unit: "g" },
-	{ key: "sugar", label: "Sugar", id: 2000, unit: "g" },
-	{ key: "sodium", label: "Sodium", id: 1093, unit: "mg" },
-	{ key: "potassium", label: "Potassium", id: 1092, unit: "mg" },
-	{ key: "phosphorus", label: "Phosphorus", id: 1091, unit: "mg" },
-	{ key: "calcium", label: "Calcium", id: 1087, unit: "mg" },
-	{ key: "magnesium", label: "Magnesium", id: 1090, unit: "mg" },
+	{ key: "energy", label: "Calories", ids: [1008, 2047, 2048], unit: "kcal" },
+	{ key: "protein", label: "Protein", ids: [1003], unit: "g" },
+	{ key: "carbs", label: "Carbohydrates", ids: [1005, 1050], unit: "g" },
+	{ key: "fat", label: "Total fat", ids: [1004], unit: "g" },
+	{ key: "saturatedFat", label: "Saturated fat", ids: [1258], unit: "g" },
+	{ key: "fiber", label: "Fibre", ids: [1079], unit: "g" },
+	{ key: "sugar", label: "Sugar", ids: [2000], unit: "g" },
+	{ key: "sodium", label: "Sodium", ids: [1093], unit: "mg" },
+	{ key: "potassium", label: "Potassium", ids: [1092], unit: "mg" },
+	{ key: "phosphorus", label: "Phosphorus", ids: [1091], unit: "mg" },
+	{ key: "calcium", label: "Calcium", ids: [1087], unit: "mg" },
+	{ key: "magnesium", label: "Magnesium", ids: [1090], unit: "mg" },
 	// USDA "Water" is in grams. 1 g of water = 1 ml.
-	{ key: "fluid", label: "Fluid (water)", id: 1051, unit: "ml" },
+	{ key: "fluid", label: "Fluid (water)", ids: [1051], unit: "ml" },
 ] as const;
 
 type NutrientKey = (typeof NUTRIENTS)[number]["key"];
@@ -157,9 +161,13 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 					);
 
 					for (const nutrient of NUTRIENTS) {
-						const found = nutrients.find(
-							(item) => item.nutrient?.id === nutrient.id,
-						)?.amount;
+						let found: number | undefined;
+						for (const id of nutrient.ids) {
+							found = nutrients.find(
+								(item) => item.nutrient?.id === id,
+							)?.amount;
+							if (found !== undefined) break;
+						}
 						// Animal foods and oils have no fiber (see isNoFiberFood)
 						const amount =
 							found === undefined &&

@@ -112,7 +112,7 @@ export const missingDataText = (missingFoods: string[]): string =>
 		? `Incomplete, no value for ${[...new Set(missingFoods)].join(", ")}`
 		: "Incomplete, could not load nutrient data";
 
-export type ReviewStatus = LimitStatus | "not-tracked";
+export type ReviewStatus = LimitStatus | "not-tracked" | "below-minimum";
 
 export interface ReviewRow {
 	key: string;
@@ -142,8 +142,11 @@ const buildRow = (
 	if (hasMissingData) {
 		status = "incomplete";
 	} else if (isBelowMinimum) {
-		// Not reaching a minimum (for example fiber) breaks the limit too
-		status = "broken";
+		// Not reaching a minimum (for example fiber) breaks the limit too,
+		// but it's a different problem than going over a maximum.
+		status = "below-minimum";
+		// % of the minimum reached; the badge flips this to show % missing.
+		percentage = limit.min ? (total / limit.min) * 100 : null;
 	} else if (limit.max !== undefined) {
 		const result = evaluateLimit({ total, limit: limit.max });
 		status = result.status;

@@ -134,7 +134,7 @@ function HomePage() {
 						setSearchTerm(e.target.value);
 						setCurrentPage(1);
 					}}
-					placeholder="Search patients by name or ID..."
+					placeholder="Search patients"
 					className="w-full rounded-lg border border-input bg-background py-3 pl-10 pr-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 				/>
 			</div>
@@ -153,7 +153,7 @@ function HomePage() {
 					<p className="mt-2 text-sm text-muted-foreground">
 						{patients.length === 0
 							? "Create your first patient to get started."
-							: "Try searching with a different name or patient ID."}
+							: "Try searching with a different name."}
 					</p>
 
 					{patients.length === 0 && (
