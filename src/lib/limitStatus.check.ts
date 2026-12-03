@@ -40,8 +40,8 @@ check(
 );
 const finishedLow = evaluateDayLimit({ total: 18, min: 25, dayFinished: true });
 check(
-	"Under minimum on a finished day is broken",
-	finishedLow.status === "broken",
+	"Under minimum on a finished day is below-minimum, not broken",
+	finishedLow.status === "below-minimum",
 );
 const reached = evaluateDayLimit({ total: 30, min: 25, dayFinished: true });
 check("Minimum reached is safe", reached.status === "safe");

@@ -135,11 +135,6 @@ export function DayReview({ patient }: DayReviewProps) {
 											No value for {[...new Set(row.missingFoods)].join(", ")}
 										</p>
 									)}
-									{row.isBelowMinimum && (
-										<p className="text-xs text-muted-foreground">
-											Below the minimum
-										</p>
-									)}
 								</td>
 								<td className="px-4 py-3">{formatLimit(row)}</td>
 								<td className="px-4 py-3">

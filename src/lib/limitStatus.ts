@@ -63,7 +63,7 @@ export function evaluateLimit({
 	};
 }
 
-export type DayLimitStatus = LimitStatus | "needs-more";
+export type DayLimitStatus = LimitStatus | "needs-more" | "below-minimum";
 
 export interface DayLimitResult {
 	status: DayLimitStatus;
@@ -102,7 +102,7 @@ export function evaluateDayLimit({
 	if (min !== undefined && total < min) {
 		const percentage = min === 0 ? 100 : (total / min) * 100;
 		return {
-			status: dayFinished ? "broken" : "needs-more",
+			status: dayFinished ? "below-minimum" : "needs-more",
 			percentage,
 			stillNeeded,
 		};

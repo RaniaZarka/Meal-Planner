@@ -153,7 +153,7 @@ function HomePage() {
 					<p className="mt-2 text-sm text-muted-foreground">
 						{patients.length === 0
 							? "Create your first patient to get started."
-							: "Try searching with a different name or patient ID."}
+							: "Try searching with a different name."}
 					</p>
 
 					{patients.length === 0 && (
