@@ -658,7 +658,7 @@ function QuantityIncreasePrompt({
 		);
 	}
 
-	if (isLoading) {
+	if (isLoading && limitWarnings.length === 0) {
 		return <LoadingSpinner label="Checking limits..." className="w-full" />;
 	}
 
