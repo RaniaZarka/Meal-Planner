@@ -161,9 +161,13 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 					);
 
 					for (const nutrient of NUTRIENTS) {
-						const found = nutrients.find(
-							(item) => item.nutrient?.id === nutrient.id,
-						)?.amount;
+						let found: number | undefined;
+						for (const id of nutrient.ids) {
+							found = nutrients.find(
+								(item) => item.nutrient?.id === id,
+							)?.amount;
+							if (found !== undefined) break;
+						}
 						// Animal foods and oils have no fiber (see isNoFiberFood)
 						const amount =
 							found === undefined &&
