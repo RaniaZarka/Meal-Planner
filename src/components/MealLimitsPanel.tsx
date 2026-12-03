@@ -3,7 +3,7 @@ import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { getFoodDetails } from "@/lib/api";
-import { missingDataText, sumNutrient } from "@/lib/dayReview";
+import { sumNutrient } from "@/lib/dayReview";
 import { getPatientLimits } from "@/lib/patientLimits";
 import { useMealStore } from "@/stores/mealStore";
 import { usePatientStore } from "@/stores/patientStore";
@@ -65,14 +65,13 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 				const max = limit.max as number;
 				const percentage = max === 0 ? 0 : (total / max) * 100;
 
-				const status =
-					stillLoading || hasMissingData
-						? "incomplete"
-						: percentage < 80
-							? "safe"
-							: percentage <= 100
-								? "close"
-								: "broken";
+				const status = stillLoading
+					? "incomplete"
+					: percentage < 80
+						? "safe"
+						: percentage <= 100
+							? "close"
+							: "broken";
 
 				return (
 					<div key={limit.nutrient} className="space-y-1.5">
@@ -87,11 +86,14 @@ export function MealLimitsPanel({ patientId, mealId }: MealLimitsPanelProps) {
 						</div>
 
 						<p className="text-sm">
-							{hasMissingData && !stillLoading
-								? missingDataText(missingFoods)
-								: `${total.toFixed(0)} / ${max} ${limit.unit} per meal`}
+							{total.toFixed(0)} / {max} {limit.unit} per meal
 						</p>
 
+						{hasMissingData && !stillLoading && (
+							<p className="text-xs text-muted-foreground">
+								Some added foods have no {limit.nutrient} data
+							</p>
+						)}
 						<LimitProgressBar
 							percentage={status === "incomplete" ? null : percentage}
 							status={status}
