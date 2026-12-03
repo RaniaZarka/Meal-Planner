@@ -293,8 +293,6 @@ function MealCard({
 				</Badge>
 			</Link>
 
-			<p className="text-xs text-muted-foreground">A portion is 100 g</p>
-
 			{/* Search food */}
 			<div className="relative">
 				<Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
