@@ -52,6 +52,8 @@ export function checkFoodAllergies(
 	const flags: AllergyFlag[] = [];
 	const seen = new Set<string>();
 
+	const name = food.description.trim().toLowerCase();
+
 	for (const allergyText of patientAllergies) {
 		const key = toAllergyKey(allergyText);
 		const rule = key ? allergyRules[key] : undefined;
@@ -60,9 +62,14 @@ export function checkFoodAllergies(
 			continue;
 		}
 
-		const matchedTerm = rule.exclude_terms.find((term) =>
-			text.includes(term.toLowerCase()),
-		);
+		// USDA names almost every generic fish entry "Fish, <species>, ...",
+		// so this catches species constraints.ts's word list doesn't name
+		// (for example pollock, catfish), without listing every one by hand.
+		const startsWithFish = key === "fish" && name.startsWith("fish");
+
+		const matchedTerm =
+			rule.exclude_terms.find((term) => text.includes(term.toLowerCase())) ??
+			(startsWithFish ? "fish" : undefined);
 
 		if (matchedTerm) {
 			seen.add(key);
