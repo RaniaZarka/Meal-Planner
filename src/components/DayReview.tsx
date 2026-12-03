@@ -1,6 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { SignOffPlan } from "@/components/SignOffPlan";
 import type { Patient } from "@/data/patients";
 import { type Food, getFoodDetails } from "@/lib/api";
@@ -79,9 +80,7 @@ export function DayReview({ patient }: DayReviewProps) {
 
 	return (
 		<div className="space-y-6">
-			{foodDetails.isLoading && (
-				<p className="text-sm text-muted-foreground">Loading food data...</p>
-			)}
+			{foodDetails.isLoading && <LoadingSpinner label="Loading food data..." />}
 
 			{foodDetails.hasError && (
 				<p className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">

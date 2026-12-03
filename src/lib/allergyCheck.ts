@@ -42,8 +42,7 @@ function toLabel(key: string): string {
 
 // Checks a food's name and ingredient list against the patient's allergies,
 // using the word lists in constraints.ts. A food with no ingredient list
-// can still be flagged by its name, but the caller should also show a
-// "No ingredient list" note since the check is incomplete.
+// can still be flagged by its name.
 export function checkFoodAllergies(
 	food: { description: string; ingredients?: string },
 	patientAllergies: string[],

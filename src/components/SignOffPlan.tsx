@@ -1,5 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
 import { MEALS } from "@/lib/dayReview";
@@ -82,7 +83,14 @@ export function SignOffPlan({ patientId }: SignOffPlanProps) {
 				disabled={!canSignOff}
 				onClick={() => signOff(patientId, planSnapshot)}
 			>
-				Sign off plan
+				{foodDetails.isLoading ? (
+					<LoadingSpinner
+						label="Loading plan data..."
+						className="text-primary-foreground"
+					/>
+				) : (
+					"Sign off plan"
+				)}
 			</Button>
 		</div>
 	);

@@ -25,7 +25,7 @@ const statusStyles: Record<LimitStatus, string> = {
 const statusLabels: Record<LimitStatus, string> = {
 	safe: "Safe",
 	close: "Close",
-	broken: "Broken",
+	broken: "Exceed limit",
 	"not-tracked": "Not tracked",
 	incomplete: "Incomplete",
 	"needs-more": "Needs more",
