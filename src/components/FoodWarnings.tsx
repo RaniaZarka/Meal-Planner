@@ -94,7 +94,7 @@ export function useFoodWarnings({
 			title: hasNoData ? "No nutrient data" : "Missing nutrient data",
 			detail: hasNoData
 				? "USDA has no nutrient values for this food. It won't count toward any limit, so the day totals will be incomplete."
-				: `USDA has no value for ${names} in this food. ${missingNutrients.length === 1 ? "It" : "They"} won't be counted in the totals, so those limits will show as incomplete.`,
+				: `USDA has no value for ${names} in this food. ${missingNutrients.length === 1 ? "It" : "They"} won't be counted in the totals.`,
 		});
 	}
 
@@ -117,23 +117,22 @@ export function useFoodWarnings({
 			description: food.description,
 			portions: 1,
 		};
+		// The food being added counts toward this meal and the day
 		const extra = isInMeal ? [] : [thisFood];
 
-		const mealEntries: ReviewFoodEntry[] = (
-			foodsByMeal[`${patientId}:${mealId}`] ?? []
-		).map((entry) =>
-			entry.id === entryId && portions !== undefined
-				? { ...entry, portions }
-				: entry,
-		);
-		const allDayEntries: ReviewFoodEntry[] = [
-			...MEALS.flatMap((meal) =>
-				meal.id === mealId
-					? mealEntries
-					: (foodsByMeal[`${patientId}:${meal.id}`] ?? []),
+		const mealEntries: ReviewFoodEntry[] = [
+			...(foodsByMeal[`${patientId}:${mealId}`] ?? []).map((entry) =>
+				entry.id === entryId && portions !== undefined
+					? { ...entry, portions }
+					: entry,
 			),
 			...extra,
 		];
+		const allDayEntries: ReviewFoodEntry[] = MEALS.flatMap((meal) =>
+			meal.id === mealId
+				? mealEntries
+				: (foodsByMeal[`${patientId}:${meal.id}`] ?? []),
+		);
 
 		for (const limit of patientLimits) {
 			if (limit.max === undefined) {
@@ -155,16 +154,22 @@ export function useFoodWarnings({
 				limit.nutrient,
 			);
 
-			if (missingFoods.length > 0 || total <= limit.max) {
+			// Foods with no value aren't counted, so the real total can only be
+			// higher. If the partial total is already over, the limit is over.
+			if (total <= limit.max) {
 				continue;
 			}
 
 			const scopeText = limit.scope === "meal" ? "this meal" : "the day";
+			const partialNote =
+				missingFoods.length > 0
+					? ` Some foods have no ${NUTRIENT_LABELS[limit.nutrient].toLowerCase()} data, so the real total may be higher.`
+					: "";
 
 			warnings.push({
 				id: `limit-${limit.scope}-${limit.nutrient}`,
 				title: `${NUTRIENT_LABELS[limit.nutrient]} would go over the limit`,
-				detail: `${formatAmount(total)} ${limit.unit} for ${scopeText}, which is ${formatAmount(total - limit.max)} ${limit.unit} over the ${formatAmount(limit.max)} ${limit.unit} max set by ${limit.maxSetBy ?? "the patient's conditions"}.`,
+				detail: `${formatAmount(total)} ${limit.unit} for ${scopeText}, which is ${formatAmount(total - limit.max)} ${limit.unit} over the ${formatAmount(limit.max)} ${limit.unit} max set by ${limit.maxSetBy ?? "the patient's conditions"}.${partialNote}`,
 			});
 		}
 	}

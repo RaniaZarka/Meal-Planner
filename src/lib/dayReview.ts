@@ -106,12 +106,6 @@ export const sumNutrient = (
 	return { total, missingFoods };
 };
 
-// "Incomplete, no value for Vegetable soup" — shown instead of a total
-export const missingDataText = (missingFoods: string[]): string =>
-	missingFoods.length > 0
-		? `Incomplete, no value for ${[...new Set(missingFoods)].join(", ")}`
-		: "Incomplete, could not load nutrient data";
-
 export type ReviewStatus = LimitStatus | "not-tracked" | "below-minimum";
 
 export interface ReviewRow {
@@ -131,15 +125,14 @@ const buildRow = (
 	label: string,
 	limit: Limit,
 	{ total, missingFoods }: NutrientTotal,
+	isLoading: boolean,
 ): ReviewRow => {
-	const hasMissingData = missingFoods.length > 0;
-	const isBelowMinimum =
-		!hasMissingData && limit.min !== undefined && total < limit.min;
+	const isBelowMinimum = limit.min !== undefined && total < limit.min;
 
 	let status: ReviewStatus;
 	let percentage: number | null = null;
 
-	if (hasMissingData) {
+	if (isLoading) {
 		status = "incomplete";
 	} else if (isBelowMinimum) {
 		// Not reaching a minimum (for example fiber) breaks the limit too,
@@ -160,7 +153,7 @@ const buildRow = (
 		label,
 		scope: limit.scope,
 		limit,
-		total: hasMissingData ? null : total,
+		total: isLoading ? null : total,
 		status,
 		percentage,
 		isBelowMinimum,
@@ -173,6 +166,7 @@ export const buildReviewRows = (
 	patient: PatientInput,
 	foodsByMeal: Record<string, ReviewFoodEntry[]>,
 	detailsById: Map<number, Food>,
+	isLoading = false,
 ): ReviewRow[] => {
 	const { limits } = getPatientLimits(patient);
 	const rows: ReviewRow[] = [];
@@ -186,6 +180,7 @@ export const buildReviewRows = (
 					`${meal.label} ${NUTRIENT_LABELS[limit.nutrient].toLowerCase()}`,
 					limit,
 					sumNutrient(entries, detailsById, limit.nutrient),
+					isLoading,
 				),
 			);
 		}
@@ -200,6 +195,7 @@ export const buildReviewRows = (
 				NUTRIENT_LABELS[limit.nutrient],
 				limit,
 				sumNutrient(allEntries, detailsById, limit.nutrient),
+				isLoading,
 			),
 		);
 	}
