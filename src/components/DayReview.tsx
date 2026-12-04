@@ -75,7 +75,12 @@ export function DayReview({ patient }: DayReviewProps) {
 	const detailsById = new Map(
 		foodDetails.foods.map((food) => [food.fdcId, food]),
 	);
-	const rows = buildReviewRows(patient, patientFoods, detailsById);
+	const rows = buildReviewRows(
+		patient,
+		patientFoods,
+		detailsById,
+		foodDetails.isLoading,
+	);
 	const { unrecognisedConditions } = getPatientLimits(patient);
 
 	return (
@@ -132,7 +137,7 @@ export function DayReview({ patient }: DayReviewProps) {
 										: `${formatAmount(row.total)} ${row.limit.unit}`}
 									{row.missingFoods.length > 0 && (
 										<p className="text-xs text-muted-foreground">
-											No value for {[...new Set(row.missingFoods)].join(", ")}
+											Some added foods have no {row.limit.nutrient} data
 										</p>
 									)}
 								</td>
