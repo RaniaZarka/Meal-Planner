@@ -22,7 +22,7 @@ export interface ReviewFoodEntry {
 // Fluid uses USDA "Water" (id 1051). It comes in grams, and 1 g of water = 1 ml.
 const NUTRIENT_IDS: Record<Nutrient, number[]> = {
 	carbs: [1005, 1050],
-	fiber: [1079],
+	fiber: [1079, 2033],
 	sodium: [1093],
 	protein: [1003],
 	potassium: [1092],
@@ -44,7 +44,26 @@ export const NUTRIENT_LABELS: Record<Nutrient, string> = {
 	fluid: "Fluid",
 };
 
-// Returns undefined when the food has no value, so it is never counted as zero
+// Fiber only comes from plants. USDA's Foundation foods in these categories
+// leave fiber out instead of listing 0, so a missing value here means 0.
+const NO_FIBER_CATEGORIES = [
+	"dairy and egg products",
+	"poultry products",
+	"pork products",
+	"beef products",
+	"lamb, veal, and game products",
+	"finfish and shellfish products",
+	"sausages and luncheon meats",
+	"fats and oils",
+];
+
+export const isNoFiberFood = (food: Food) =>
+	NO_FIBER_CATEGORIES.includes(
+		(food.foodCategory?.description ?? "").toLowerCase(),
+	);
+
+// Returns undefined when the food has no value, so it is never counted as
+// zero. The one exception is fiber in animal foods and oils (see above).
 export const getNutrientAmount = (
 	food: Food,
 	nutrient: Nutrient,
@@ -55,6 +74,7 @@ export const getNutrientAmount = (
 		)?.amount;
 		if (amount !== undefined) return amount;
 	}
+	if (nutrient === "fiber" && isNoFiberFood(food)) return 0;
 	return undefined;
 };
 
@@ -86,13 +106,7 @@ export const sumNutrient = (
 	return { total, missingFoods };
 };
 
-// "Incomplete, no value for Vegetable soup" — shown instead of a total
-export const missingDataText = (missingFoods: string[]): string =>
-	missingFoods.length > 0
-		? `Incomplete, no value for ${[...new Set(missingFoods)].join(", ")}`
-		: "Incomplete, could not load nutrient data";
-
-export type ReviewStatus = LimitStatus | "not-tracked";
+export type ReviewStatus = LimitStatus | "not-tracked" | "below-minimum";
 
 export interface ReviewRow {
 	key: string;
@@ -111,19 +125,21 @@ const buildRow = (
 	label: string,
 	limit: Limit,
 	{ total, missingFoods }: NutrientTotal,
+	isLoading: boolean,
 ): ReviewRow => {
-	const hasMissingData = missingFoods.length > 0;
-	const isBelowMinimum =
-		!hasMissingData && limit.min !== undefined && total < limit.min;
+	const isBelowMinimum = limit.min !== undefined && total < limit.min;
 
 	let status: ReviewStatus;
 	let percentage: number | null = null;
 
-	if (hasMissingData) {
+	if (isLoading) {
 		status = "incomplete";
 	} else if (isBelowMinimum) {
-		// Not reaching a minimum (for example fiber) breaks the limit too
-		status = "broken";
+		// Not reaching a minimum (for example fiber) breaks the limit too,
+		// but it's a different problem than going over a maximum.
+		status = "below-minimum";
+		// % of the minimum reached; the badge flips this to show % missing.
+		percentage = limit.min ? (total / limit.min) * 100 : null;
 	} else if (limit.max !== undefined) {
 		const result = evaluateLimit({ total, limit: limit.max });
 		status = result.status;
@@ -137,7 +153,7 @@ const buildRow = (
 		label,
 		scope: limit.scope,
 		limit,
-		total: hasMissingData ? null : total,
+		total: isLoading ? null : total,
 		status,
 		percentage,
 		isBelowMinimum,
@@ -150,6 +166,7 @@ export const buildReviewRows = (
 	patient: PatientInput,
 	foodsByMeal: Record<string, ReviewFoodEntry[]>,
 	detailsById: Map<number, Food>,
+	isLoading = false,
 ): ReviewRow[] => {
 	const { limits } = getPatientLimits(patient);
 	const rows: ReviewRow[] = [];
@@ -163,6 +180,7 @@ export const buildReviewRows = (
 					`${meal.label} ${NUTRIENT_LABELS[limit.nutrient].toLowerCase()}`,
 					limit,
 					sumNutrient(entries, detailsById, limit.nutrient),
+					isLoading,
 				),
 			);
 		}
@@ -177,6 +195,7 @@ export const buildReviewRows = (
 				NUTRIENT_LABELS[limit.nutrient],
 				limit,
 				sumNutrient(allEntries, detailsById, limit.nutrient),
+				isLoading,
 			),
 		);
 	}

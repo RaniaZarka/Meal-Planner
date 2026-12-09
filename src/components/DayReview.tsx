@@ -1,6 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { SignOffPlan } from "@/components/SignOffPlan";
 import type { Patient } from "@/data/patients";
 import { type Food, getFoodDetails } from "@/lib/api";
@@ -74,14 +75,17 @@ export function DayReview({ patient }: DayReviewProps) {
 	const detailsById = new Map(
 		foodDetails.foods.map((food) => [food.fdcId, food]),
 	);
-	const rows = buildReviewRows(patient, patientFoods, detailsById);
+	const rows = buildReviewRows(
+		patient,
+		patientFoods,
+		detailsById,
+		foodDetails.isLoading,
+	);
 	const { unrecognisedConditions } = getPatientLimits(patient);
 
 	return (
 		<div className="space-y-6">
-			{foodDetails.isLoading && (
-				<p className="text-sm text-muted-foreground">Loading food data...</p>
-			)}
+			{foodDetails.isLoading && <LoadingSpinner label="Loading food data..." />}
 
 			{foodDetails.hasError && (
 				<p className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
@@ -133,12 +137,7 @@ export function DayReview({ patient }: DayReviewProps) {
 										: `${formatAmount(row.total)} ${row.limit.unit}`}
 									{row.missingFoods.length > 0 && (
 										<p className="text-xs text-muted-foreground">
-											No value for {[...new Set(row.missingFoods)].join(", ")}
-										</p>
-									)}
-									{row.isBelowMinimum && (
-										<p className="text-xs text-muted-foreground">
-											Below the minimum
+											Some added foods have no {row.limit.nutrient} data
 										</p>
 									)}
 								</td>

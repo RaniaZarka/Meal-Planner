@@ -19,6 +19,19 @@ type PatientStore = {
 	deletePatient: (id: string) => void;
 };
 
+const addSamplePatientsToTargetCount = (existingPatients: Patient[]) => {
+	const existingIds = new Set(existingPatients.map((patient) => patient.id));
+	const missingSamples = samplePatients.filter(
+		(patient) => !existingIds.has(patient.id),
+	);
+	const remainingSlots = Math.max(
+		0,
+		samplePatients.length - existingPatients.length,
+	);
+
+	return [...existingPatients, ...missingSamples.slice(0, remainingSlots)];
+};
+
 export const usePatientStore = create<PatientStore>()(
 	persist(
 		(set, get) => ({
@@ -61,6 +74,17 @@ export const usePatientStore = create<PatientStore>()(
 			partialize: (state) => ({
 				patients: state.patients,
 			}),
+
+			version: 1,
+			migrate: (persistedState) => {
+				const state = persistedState as Partial<PatientStore>;
+				const existingPatients = state?.patients ?? samplePatients;
+
+				return {
+					...state,
+					patients: addSamplePatientsToTargetCount(existingPatients),
+				};
+			},
 		},
 	),
 );

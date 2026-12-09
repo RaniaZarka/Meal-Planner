@@ -1,4 +1,9 @@
-# Web App Dev Exercises
+<<<<<<< HEAD
+# Web App Dev 
+# Meal-Planner
+Clinical Meal Planner: a web tool that helps dietitians manage patient profiles and build meal plans. It checks USDA foods against per-meal, daily and weight-based nutrient limits, flags possible allergens, shows missing nutrient data, and highlights clashes between conditions. Built with React, TypeScript, TanStack and Zustand.
+>>>>>>> origin/main
+
 
 This is the starter template for building web apps, and the home of the course exercises. It comes with everything set up so you can jump straight into writing features instead of spending hours configuring tools.
 
@@ -168,3 +173,4 @@ src/
 ├── router.tsx       # Router setup
 └── index.css        # Global styles and theme
 ```
+=======

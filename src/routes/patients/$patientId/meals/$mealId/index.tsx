@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import DayLimitsPanel from "@/components/DayLimitsPanel";
 import { FoodWarningsBanner, useFoodWarnings } from "@/components/FoodWarnings";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { MealLimitsPanel } from "@/components/MealLimitsPanel";
 import { PatientBar } from "@/components/PatientBar";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,12 @@ export const Route = createFileRoute("/patients/$patientId/meals/$mealId/")({
 
 const MIN_SEARCH_LENGTH = 2;
 const DEBOUNCE_MS = 300;
+
+// + and − change the amount by 5 g. Amounts are stored as portions of
+// 100 g, so they are worked out in whole grams to avoid 0.30000000004.
+const STEP_GRAMS = 5;
+const MIN_GRAMS = 5;
+const toGrams = (portions: number) => Math.round(portions * 100);
 
 const MEALS = [
 	{ id: "breakfast", name: "Breakfast" },
@@ -282,8 +289,6 @@ function MealCard({
 				</Badge>
 			</Link>
 
-			<p className="text-xs text-muted-foreground">A portion is 100 g</p>
-
 			{/* Search food */}
 			<div className="relative">
 				<Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -300,9 +305,7 @@ function MealCard({
 			{searchTerm.length > 0 && !isSearchable && (
 				<p className="text-sm text-muted-foreground">Keep typing…</p>
 			)}
-			{isSearchable && isFetching && (
-				<p className="text-sm text-muted-foreground">Searching…</p>
-			)}
+			{isSearchable && isFetching && <LoadingSpinner label="Searching..." />}
 			{isSearchable && isError && (
 				<p className="text-sm text-destructive">
 					Couldn't search foods. Try again.
@@ -313,9 +316,7 @@ function MealCard({
 			)}
 			{pendingFoodId !== null &&
 				(pendingFoodQuery.isPending || pendingWarnings.isLoading ? (
-					<p role="status" className="text-sm text-muted-foreground">
-						Checking food…
-					</p>
+					<LoadingSpinner label="Checking food..." />
 				) : pendingFoodQuery.isError ? (
 					<div className="space-y-2 rounded-lg border border-border p-3">
 						<p role="alert">
@@ -362,7 +363,6 @@ function MealCard({
 				<ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
 					{foods.map((food) => {
 						const allergyFlags = checkFoodAllergies(food, allergies);
-						const noIngredientList = allergies.length > 0 && !food.ingredients;
 
 						return (
 							<li
@@ -388,20 +388,27 @@ function MealCard({
 												⚠ {flag.label}
 											</Badge>
 										))}
-										{allergyFlags.length === 0 && noIngredientList && (
-											<span className="text-xs text-muted-foreground">
-												No ingredient list
-											</span>
-										)}
 									</div>
 								</Link>
 
 								<Button
 									size="sm"
 									className="font-semibold"
+									disabled={pendingFoodId === food.fdcId}
 									onClick={() => setPendingFoodId(food.fdcId)}
 								>
-									Add
+									{pendingFoodId === food.fdcId ? (
+										pendingFoodQuery.isPending || pendingWarnings.isLoading ? (
+											<LoadingSpinner
+												label="Checking..."
+												className="text-primary-foreground"
+											/>
+										) : (
+											"Selected"
+										)
+									) : (
+										"Add"
+									)}
 								</Button>
 							</li>
 						);

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FoodWarnings } from "@/components/FoodWarnings";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { getFoodDetails } from "@/lib/api";
 import { getNutrientAmount } from "@/lib/dayReview";
@@ -44,8 +45,8 @@ function FoodCheckPage() {
 
 	if (foodQuery.isLoading) {
 		return (
-			<div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-sm">
-				Loading food details…
+			<div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+				<LoadingSpinner label="Loading food details..." />
 			</div>
 		);
 	}
@@ -153,7 +154,16 @@ function FoodCheckPage() {
 										disabled={isLoading}
 										onClick={() => handleAddToMeal(warnings)}
 									>
-										{hasWarnings ? "Add anyway" : "Add to meal"}
+										{isLoading ? (
+											<LoadingSpinner
+												label="Checking..."
+												className="text-primary-foreground"
+											/>
+										) : hasWarnings ? (
+											"Add anyway"
+										) : (
+											"Add to meal"
+										)}
 									</Button>
 								)}
 

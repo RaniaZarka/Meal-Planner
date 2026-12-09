@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LimitProgressBar } from "@/components/LimitProgressBar";
 import { LimitStatusBadge } from "@/components/LimitStatusBadge";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { getFoodDetails } from "@/lib/api";
+import { isNoFiberFood } from "@/lib/dayReview";
 import { evaluateDayLimit } from "@/lib/limitStatus";
 import { findLimit, getPatientLimits } from "@/lib/patientLimits";
 import { useDayStatusStore } from "@/stores/dayStatusStore";
@@ -12,21 +14,25 @@ interface DayLimitsPanelProps {
 	patientId: string;
 }
 
+// USDA reports some nutrients under different ids depending on the food
+// (for example energy as 1008, 2047 or 2048). Each entry lists every id
+// to try, in priority order, so a food isn't wrongly treated as "no data"
+// just because it uses a different id than usual.
 const NUTRIENTS = [
-	{ key: "energy", label: "Calories", id: 2047, unit: "kcal" },
-	{ key: "protein", label: "Protein", id: 1003, unit: "g" },
-	{ key: "carbs", label: "Carbohydrates", id: 1005, unit: "g" },
-	{ key: "fat", label: "Total fat", id: 1004, unit: "g" },
-	{ key: "saturatedFat", label: "Saturated fat", id: 1258, unit: "g" },
-	{ key: "fiber", label: "Fibre", id: 1079, unit: "g" },
-	{ key: "sugar", label: "Sugar", id: 2000, unit: "g" },
-	{ key: "sodium", label: "Sodium", id: 1093, unit: "mg" },
-	{ key: "potassium", label: "Potassium", id: 1092, unit: "mg" },
-	{ key: "phosphorus", label: "Phosphorus", id: 1091, unit: "mg" },
-	{ key: "calcium", label: "Calcium", id: 1087, unit: "mg" },
-	{ key: "magnesium", label: "Magnesium", id: 1090, unit: "mg" },
+	{ key: "energy", label: "Calories", ids: [1008, 2047, 2048], unit: "kcal" },
+	{ key: "protein", label: "Protein", ids: [1003], unit: "g" },
+	{ key: "carbs", label: "Carbohydrates", ids: [1005, 1050], unit: "g" },
+	{ key: "fat", label: "Total fat", ids: [1004], unit: "g" },
+	{ key: "saturatedFat", label: "Saturated fat", ids: [1258], unit: "g" },
+	{ key: "fiber", label: "Fibre", ids: [1079], unit: "g" },
+	{ key: "sugar", label: "Sugar", ids: [2000], unit: "g" },
+	{ key: "sodium", label: "Sodium", ids: [1093], unit: "mg" },
+	{ key: "potassium", label: "Potassium", ids: [1092], unit: "mg" },
+	{ key: "phosphorus", label: "Phosphorus", ids: [1091], unit: "mg" },
+	{ key: "calcium", label: "Calcium", ids: [1087], unit: "mg" },
+	{ key: "magnesium", label: "Magnesium", ids: [1090], unit: "mg" },
 	// USDA "Water" is in grams. 1 g of water = 1 ml.
-	{ key: "fluid", label: "Fluid (water)", id: 1051, unit: "ml" },
+	{ key: "fluid", label: "Fluid (water)", ids: [1051], unit: "ml" },
 ] as const;
 
 type NutrientKey = (typeof NUTRIENTS)[number]["key"];
@@ -155,9 +161,20 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 					);
 
 					for (const nutrient of NUTRIENTS) {
-						const amount = nutrients.find(
-							(item) => item.nutrient?.id === nutrient.id,
-						)?.amount;
+						let found: number | undefined;
+						for (const id of nutrient.ids) {
+							found = nutrients.find(
+								(item) => item.nutrient?.id === id,
+							)?.amount;
+							if (found !== undefined) break;
+						}
+						// Animal foods and oils have no fiber (see isNoFiberFood)
+						const amount =
+							found === undefined &&
+							nutrient.key === "fiber" &&
+							isNoFiberFood(food)
+								? 0
+								: found;
 
 						if (amount === undefined) {
 							missingByNutrient[nutrient.key] = true;
@@ -199,7 +216,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 	const patientLimits = getPatientLimits(patient);
 
-	// Display only nutrients with configured daily limits.
+	// Display every nutrient with a daily limit, even when some foods have no
+	// data for it (it then shows as incomplete instead of disappearing).
 	const dailyNutrients = NUTRIENTS.filter((nutrient) => {
 		const limit = findLimit(
 			patientLimits.limits,
@@ -207,20 +225,12 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 			"day",
 		);
 
-		const hasLimit = limit?.max !== undefined || limit?.min !== undefined;
-
-		const hasData = !missingNutrients[nutrient.key];
-
-		return hasLimit && hasData;
+		return limit?.max !== undefined || limit?.min !== undefined;
 	});
 
 	return (
 		<div className="space-y-2">
-			{loading && (
-				<p className="text-sm text-muted-foreground">
-					Updating nutrient totals...
-				</p>
-			)}
+			{loading && <LoadingSpinner label="Updating nutrient totals..." />}
 
 			{dailyNutrients.length === 0 && (
 				<p className="text-sm text-muted-foreground">
@@ -242,7 +252,8 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 
 				const result = hasLimit
 					? evaluateDayLimit({
-							total: isMissing ? null : total,
+							// Foods with no data count as 0 (the note below says so)
+							total,
 							min: limit?.min,
 							max: limit?.max,
 							dayFinished,
@@ -266,21 +277,21 @@ export default function DayLimitsPanel({ patientId }: DayLimitsPanelProps) {
 						</div>
 
 						<p className="text-xs">
-							{isMissing ? (
-								<span className="text-muted-foreground">Data unavailable</span>
-							) : (
-								<>
-									{total.toFixed(1)} {nutrient.unit}
-									{limit?.min !== undefined && limit?.max !== undefined
-										? ` / ${limit.min}–${limit.max} ${limit.unit}`
-										: limit?.max !== undefined
-											? ` / ${limit.max} ${limit.unit} max`
-											: limit?.min !== undefined
-												? ` / ${limit.min} ${limit.unit} min`
-												: " consumed"}
-								</>
-							)}
+							{total.toFixed(1)} {nutrient.unit}
+							{limit?.min !== undefined && limit?.max !== undefined
+								? ` / ${limit.min}–${limit.max} ${limit.unit}`
+								: limit?.max !== undefined
+									? ` / ${limit.max} ${limit.unit} max`
+									: limit?.min !== undefined
+										? ` / ${limit.min} ${limit.unit} min`
+										: " consumed"}
 						</p>
+
+						{isMissing && (
+							<p className="text-xs text-muted-foreground">
+								Some added foods have no {nutrient.label.toLowerCase()} data
+							</p>
+						)}
 
 						{hasLimit && (
 							<LimitProgressBar

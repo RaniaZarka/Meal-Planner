@@ -1,5 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus, Search, Trash2, Users } from "lucide-react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	Plus,
+	Search,
+	Trash2,
+	Users,
+} from "lucide-react";
 import { useState } from "react";
 import { AppLogo } from "@/components/AppLogo";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -9,20 +16,35 @@ export const Route = createFileRoute("/")({
 	component: HomePage,
 });
 
+const PATIENTS_PER_PAGE = 10;
+
 function HomePage() {
 	const patients = usePatientStore((state) => state.patients);
 	const deletePatient = usePatientStore((state) => state.deletePatient);
 
 	const [searchTerm, setSearchTerm] = useState("");
+	const [currentPage, setCurrentPage] = useState(1);
 
-	const filteredPatients = patients.filter((patient) => {
-		const search = searchTerm.trim().toLowerCase();
-
-		return (
-			getPatientFullName(patient).toLowerCase().includes(search) ||
-			patient.id.toLowerCase().includes(search)
+	const search = searchTerm.trim().toLowerCase();
+	const filteredPatients = patients
+		.filter((patient) => {
+			return (
+				getPatientFullName(patient).toLowerCase().includes(search) ||
+				patient.id.toLowerCase().includes(search)
+			);
+		})
+		.sort((a, b) =>
+			getPatientFullName(a).localeCompare(getPatientFullName(b), undefined, {
+				sensitivity: "base",
+			}),
 		);
-	});
+	const pageCount = Math.ceil(filteredPatients.length / PATIENTS_PER_PAGE);
+	const displayPage = Math.min(currentPage, Math.max(pageCount, 1));
+	const firstPatientIndex = (displayPage - 1) * PATIENTS_PER_PAGE;
+	const pagePatients = filteredPatients.slice(
+		firstPatientIndex,
+		firstPatientIndex + PATIENTS_PER_PAGE,
+	);
 
 	// The patient waiting for a yes/no in the delete dialog
 	const [patientToDelete, setPatientToDelete] = useState<{
@@ -108,8 +130,11 @@ function HomePage() {
 					id="patient-search"
 					type="search"
 					value={searchTerm}
-					onChange={(e) => setSearchTerm(e.target.value)}
-					placeholder="Search patients by name or ID..."
+					onChange={(e) => {
+						setSearchTerm(e.target.value);
+						setCurrentPage(1);
+					}}
+					placeholder="Search patients"
 					className="w-full rounded-lg border border-input bg-background py-3 pl-10 pr-4 text-sm text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
 				/>
 			</div>
@@ -128,7 +153,7 @@ function HomePage() {
 					<p className="mt-2 text-sm text-muted-foreground">
 						{patients.length === 0
 							? "Create your first patient to get started."
-							: "Try searching with a different name or patient ID."}
+							: "Try searching with a different name."}
 					</p>
 
 					{patients.length === 0 && (
@@ -143,7 +168,7 @@ function HomePage() {
 				</div>
 			) : (
 				<div className="space-y-3">
-					{filteredPatients.map((patient) => (
+					{pagePatients.map((patient) => (
 						<div
 							key={patient.id}
 							className="grid grid-cols-1 items-center gap-3 rounded-xl border border-border bg-card px-5 py-4 shadow-sm transition-shadow hover:shadow-md sm:grid-cols-[minmax(0,1.2fr)_minmax(90px,0.6fr)_minmax(90px,0.6fr)_minmax(0,2fr)_minmax(0,1fr)_40px] sm:gap-4"
@@ -195,6 +220,49 @@ function HomePage() {
 							</button>
 						</div>
 					))}
+
+					<nav
+						aria-label="Patient list pagination"
+						className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row"
+					>
+						<p className="text-sm text-muted-foreground">
+							Showing {firstPatientIndex + 1}–
+							{Math.min(
+								firstPatientIndex + PATIENTS_PER_PAGE,
+								filteredPatients.length,
+							)}{" "}
+							of {filteredPatients.length} patients
+						</p>
+
+						<div className="flex items-center gap-2">
+							<button
+								type="button"
+								disabled={displayPage === 1}
+								onClick={() => setCurrentPage(displayPage - 1)}
+								className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+								aria-label="Previous page"
+							>
+								<ChevronLeft size={16} aria-hidden="true" />
+								Previous
+							</button>
+							<span
+								aria-live="polite"
+								className="min-w-20 text-center text-sm text-muted-foreground"
+							>
+								Page {displayPage} of {pageCount}
+							</span>
+							<button
+								type="button"
+								disabled={displayPage >= pageCount}
+								onClick={() => setCurrentPage(displayPage + 1)}
+								className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+								aria-label="Next page"
+							>
+								Next
+								<ChevronRight size={16} aria-hidden="true" />
+							</button>
+						</div>
+					</nav>
 				</div>
 			)}
 		</div>

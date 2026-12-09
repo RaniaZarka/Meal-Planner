@@ -433,10 +433,13 @@ function PatientProfilePage() {
 													</span>
 
 													<span className="text-gray-500">
-														{limit.max !== undefined &&
-															`Max ${limit.max} ${limit.unit}`}
 														{limit.min !== undefined &&
 															`Min ${limit.min} ${limit.unit}`}
+														{limit.min !== undefined &&
+															limit.max !== undefined &&
+															" "}
+														{limit.max !== undefined &&
+															`Max ${limit.max} ${limit.unit}`}
 														{" · "}
 														{limit.maxSetBy ?? limit.minSetBy}
 														{(limit.maxSetBy === "Dietitian" ||
